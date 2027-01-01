@@ -1,0 +1,1908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interval Testing</title>
+<!--
+  ===================================================================
+  MR. JACKSON: INTERVAL TESTING BADGES
+  Linear Inequalities: Rookie (mx + b > c), Veteran (ax + b > cx + d)
+  Absolute Value Inequalities: Rookie |mx + b| < c, Veteran a|mx + b| + d < c
+  Quadratic Inequalities: Rookie x² + bx + c < 0, tested in factored form with signs,
+    Veteran x² + bx + c < dx + e
+  Champion: linear with fractions, absolute value with fraction boundaries, quadratics with a perfect square
+  Legend: absolute value between two numbers, 5 < |x − 7| < 9
+  Inequalities from Graphs: Rookie f(x) = quadratic, g(x) = line, solved by reading the graph
+  -------------------------------------------------------------------
+  Self-contained: one file, no build step. GitHub Pages + Canvas iframe.
+  Settings are in ACTIVITY, RANKS, and BADGES near the top of the script.
+  The number line (numberLine) and the walkthrough handle 0, 1, 2,
+  or 4 boundary points (1, 2, 3, or 5 intervals).
+  ===================================================================
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=STIX+Two+Text:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --blue:#2774AE;       /* UCLA blue: header, buttons, student work */
+    --blue-2:#005587;     /* darker UCLA blue: hover, headings */
+    --deep:#003B5C;       /* darkest UCLA blue: text accents, number line */
+    --gold:#FFD100;       /* UCLA gold: progress, badges, focus */
+    --gold-soft:#FFF6CC;
+    --sky:#E6F0F8;
+    --ink:#1A1F2B;
+    --muted:#4C5A6B;
+    --paper:#FFFFFF;
+    --line:#C6D5E3;
+    --good:#1E7B45;
+    --bad:#B3261E;
+    --font:"Atkinson Hyperlegible","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --math:"STIX Two Text","Cambria Math",Cambria,"Times New Roman",serif;
+    color-scheme:light;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{margin:0;font-family:var(--font);color:var(--ink);background:var(--paper);font-size:18px;line-height:1.5}
+  button,input{font:inherit;color:inherit}
+  button{cursor:pointer}
+  :focus-visible{outline:3px solid var(--deep);outline-offset:2px;box-shadow:0 0 0 7px var(--gold)}
+
+  header{background:var(--blue);color:#fff;padding:18px 20px 0;border-bottom:6px solid var(--gold)}
+  .hin{max-width:860px;margin:0 auto}
+  header h1{margin:0;font-size:1.7rem;line-height:1.2}
+  header p{margin:4px 0 14px;font-size:1rem}
+  .tabs{display:flex;gap:4px}
+  .tab{background:transparent;color:#fff;border:0;padding:10px 18px;border-radius:8px 8px 0 0}
+  .tab:hover{background:var(--blue-2)}
+  .tab[aria-selected="true"]{background:var(--paper);color:var(--deep);font-weight:700}
+  .teacher-flag{background:var(--gold-soft);color:var(--deep);font-weight:700;padding:6px 20px;font-size:.95rem;text-align:center}
+  main{max-width:860px;margin:0 auto;padding:20px}
+  h2{color:var(--deep);margin:0;font-size:1.45rem;line-height:1.25}
+  h3{color:var(--deep);margin:0 0 6px;font-size:1.12rem;line-height:1.3}
+  p{margin:0 0 10px}
+
+  .m{font-family:var(--math);font-variant-numeric:lining-nums;white-space:nowrap}
+  .m i{font-style:italic;padding-right:.04em}
+  .mine{color:var(--blue);font-weight:700}
+
+  /* stacked fraction */
+  .fr{display:inline-flex;flex-direction:column;align-items:stretch;text-align:center;vertical-align:middle;font-size:.72em;line-height:1.12;margin:0 .14em}
+  .fr>span{padding:0 .18em}
+  .fr>span+span{border-top:.09em solid currentColor}
+  .typefrac{margin:-8px 0 14px;color:var(--muted);font-size:1rem}
+
+  /* Badge list: each topic is a ladder of ranks */
+  .topic{margin-bottom:28px}
+  .topic h2{margin-bottom:12px}
+  .ladder{display:flex;align-items:stretch;gap:10px}
+  .rung{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;background:var(--paper);
+    border:2px solid var(--blue);border-radius:16px;padding:18px 16px}
+  .rung:hover:not(:disabled){background:var(--sky)}
+  .rung:disabled{border-color:var(--line);cursor:not-allowed;color:var(--muted)}
+  .rung.earned{border-color:var(--gold);box-shadow:inset 0 0 0 2px var(--gold)}
+  .rung strong{font-size:1.4rem;color:var(--deep);line-height:1.2;margin-top:8px}
+  .rung .m{font-size:1.25rem;margin:4px 0}
+  .rung b{margin-top:auto}
+  .next{align-self:center;flex:none;width:26px;height:30px;background:var(--line);clip-path:polygon(0 0,45% 0,100% 50%,45% 100%,0 100%,55% 50%)}
+  .next.on{background:var(--gold)}
+  /* a badge colors in piece by piece, from the bottom, as problems are solved */
+  .emblem{position:relative;flex:none;display:block}
+  .emblem svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .emblem svg.off{filter:grayscale(1) contrast(.5) brightness(1.45);opacity:.6}
+
+  /* Badge page */
+  .back{background:none;border:0;color:var(--blue-2);padding:4px 0;margin-bottom:6px;text-decoration:underline}
+  .bhead{display:flex;align-items:center;gap:18px;margin-bottom:16px}
+  .count{font-weight:700;margin:2px 0 6px}
+  .tally{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:.95rem;color:var(--muted)}
+  .tally b{color:var(--deep)}
+  .tally .full,.tally .full b{color:var(--good)}
+
+  details.example{border:2px solid var(--line);border-radius:10px;margin-bottom:16px}
+  details.example summary{padding:9px 14px;font-weight:700;cursor:pointer;color:var(--blue-2)}
+  .ex-prompt{padding:4px 14px 0;font-size:1.25rem}
+  .ex-grid{display:grid;grid-template-columns:1fr 1fr;margin:12px 14px 14px;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+  .ex-grid>div{padding:9px 12px;border-top:1px solid var(--line)}
+  .ex-grid .h{background:var(--sky);font-weight:700;padding:6px 12px;font-size:.92rem;color:var(--deep);border-top:0}
+  .ex-grid .w{font-size:1.15rem}
+  .ex-grid .n{background:var(--gold-soft);font-size:.97rem}
+
+  .card{border:2px solid var(--line);border-radius:14px;padding:20px}
+  .prompt{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin-bottom:18px}
+  .prompt .lab{font-weight:700;color:var(--muted)}
+  .prompt .m{font-size:2.1rem;line-height:1.2}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .btn{background:var(--blue);color:#fff;border:2px solid var(--blue);border-radius:8px;padding:9px 18px;font-weight:700}
+  .btn:hover{background:var(--blue-2);border-color:var(--blue-2)}
+  .btn.alt{background:var(--paper);color:var(--blue-2)}
+  .btn.alt:hover{background:var(--sky)}
+  .btn.small{padding:5px 14px;font-size:1rem}
+  .link{background:none;border:0;color:var(--blue-2);text-decoration:underline;padding:4px 2px;font-size:1rem}
+
+  /* Answer row: x [symbol] [value] */
+  .answer{display:flex;flex-wrap:wrap;align-items:center;gap:14px 28px;margin-bottom:22px}
+  .eqn{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-family:var(--math);font-size:1.7rem}
+  .box{border:2.5px solid var(--blue);border-radius:7px;background:#fff;color:var(--blue-2);font-family:var(--math);font-weight:700;
+    text-align:center;height:50px;font-size:1.5rem;padding:0 4px}
+  span.box{display:inline-grid;place-items:center;width:58px}
+  input.box{width:84px}
+  input.box:disabled{opacity:1;background:var(--sky);-webkit-text-fill-color:var(--blue-2)}
+  .syms{display:flex;gap:8px}
+  .sym{width:48px;height:48px;border:2px solid var(--line);border-radius:8px;background:var(--sky);color:var(--deep);
+    font-family:var(--math);font-size:1.5rem;font-weight:700;line-height:1;padding:0}
+  .sym:hover:not(:disabled){border-color:var(--blue)}
+  .sym[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+  .sym:disabled{cursor:default;opacity:.55}
+  .sym[aria-pressed="true"]:disabled{opacity:1}
+
+  /* Number line */
+  .nl-area{display:grid;grid-template-columns:minmax(0,1fr) 224px;gap:12px 26px;align-items:center}
+  .palette{display:grid;gap:8px}
+  .pal{display:flex;align-items:center;gap:12px;text-align:left;border:2px solid var(--line);background:var(--sky);border-radius:10px;
+    padding:9px 14px;color:var(--deep);font-weight:700;font-size:1rem;user-select:none;-webkit-user-select:none}
+  .pal:hover:not(:disabled){border-color:var(--blue)}
+  .pal[aria-pressed="true"]{border-color:var(--blue);background:var(--gold-soft)}
+  .pal:disabled{opacity:.55;cursor:default}
+  .circ{display:inline-block;flex:none;width:26px;height:26px;border-radius:50%;border:4.5px solid var(--blue);background:#fff}
+  .circ.closed{background:var(--blue)}
+
+  .nl{position:relative;height:122px;user-select:none;-webkit-user-select:none}
+  .nl.noval{height:64px}
+  .track{position:absolute;left:0;right:0;top:0;height:64px;border-radius:10px}
+  .track.armed{background:var(--gold-soft);box-shadow:inset 0 0 0 2px var(--gold)}
+  .track.armed{cursor:crosshair}
+  .base{position:absolute;left:8px;right:8px;top:50%;height:4px;margin-top:-2px;background:var(--deep)}
+  .head{position:absolute;top:50%;width:17px;height:18px;margin-top:-9px;background:var(--deep);pointer-events:none}
+  .head.l{left:0;clip-path:polygon(0 50%,100% 0,100% 100%)}
+  .head.r{right:0;clip-path:polygon(100% 50%,0 0,0 100%)}
+  .seg{position:absolute;top:0;bottom:0;border:0;background:transparent;padding:0;border-radius:8px}
+  .seg:disabled{cursor:default;pointer-events:none}   /* a disabled button would swallow clicks meant for the line */
+  .seg .bar{position:absolute;top:50%;left:0;right:0;height:14px;margin-top:-7px;background:var(--blue);transform:scaleX(0);transition:transform .28s ease-out}
+  .seg.first .bar{left:20px;transform-origin:right}
+  .seg.last .bar{right:20px;transform-origin:left}
+  .seg .head{width:26px;height:34px;margin-top:-17px;background:var(--blue);opacity:0;transition:opacity .12s .2s}
+  .seg:hover:not(:disabled):not([aria-pressed="true"]){background:linear-gradient(transparent calc(50% - 11px),rgba(39,116,174,.24) 0 calc(50% + 11px),transparent 0)}
+  .seg[aria-pressed="true"] .bar{transform:none}
+  .seg[aria-pressed="true"] .head{opacity:1}
+  .dot{position:absolute;top:50%;z-index:3;width:44px;height:44px;margin:-22px 0 0 -22px;border:0;background:transparent;padding:0;
+    display:grid;place-items:center;touch-action:none;cursor:grab;border-radius:50%}
+  .dot:disabled{cursor:default}
+  .dot .circ{width:28px;height:28px}
+  .val{position:absolute;top:68px;transform:translateX(-50%);z-index:2}
+  .val input.box{width:76px;height:46px;font-size:1.35rem}
+  .nl-tip{font-size:1rem;color:var(--muted);min-height:1.5em;margin:2px 0 0}
+  .nl-foot .nl-tip{flex:1 1 220px}
+  .nl-foot{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 14px;margin-bottom:14px}
+
+  .fb{margin-top:8px}
+  .fb:empty{display:none}
+  .fb .bad{color:var(--bad);font-weight:700}
+  .fb .good{color:var(--good);font-weight:700}
+  .result{border-radius:10px;padding:14px 16px;margin-top:16px}
+  .result.good{background:#E4F4EA}
+  .result.bad{background:#FCEBE9}
+  .result .top{font-weight:700;font-size:1.1rem}
+  .result.good .top{color:var(--good)} .result.bad .top{color:var(--bad)}
+  .marks{list-style:none;padding:0;margin:6px 0 12px;display:grid;gap:2px}
+  .marks b{display:inline-block;width:1.4em}
+  .marks .y b{color:var(--good)} .marks .x b{color:var(--bad)}
+
+  /* Walkthrough */
+  .step{padding:16px 0;border-top:2px solid var(--line)}
+  .step>p{max-width:62ch}
+  .work{font-size:1.45rem;line-height:1.5}
+  .q{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:8px 0}
+  .q .m{font-size:1.45rem;display:inline-flex;align-items:center;gap:.28em}
+  .help{background:var(--gold-soft);border-radius:10px;padding:12px 16px;margin:10px 0}
+  .help p{margin-bottom:4px}
+
+  .gwrap{position:relative;padding:4px 40px 8px;margin-bottom:18px}
+  .gn{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));align-items:start}
+  .gn>div{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0}
+  .under{position:relative}
+  .under .pick{padding:0 6px}
+  .under .pick .m{font-size:1.4rem}
+  .slot{min-height:54px;justify-content:flex-end}
+  .under .bval{display:block;white-space:nowrap;position:absolute;top:0;width:auto;transform:translateX(-50%);font-size:1.5rem;font-weight:700}
+  .under .box{width:76px}
+  .where{display:none;font-weight:700;color:var(--deep)}
+  .n3 .col .m{font-size:1.2rem}
+  .n3 .under .box{width:64px}
+  .n3 .col .m .box{width:54px;height:38px;font-size:1.1rem}
+  .col{padding:4px 6px 0;gap:4px}
+  .col .m{font-size:1.4rem}
+  .col .line{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px .28em;max-width:100%}
+  .gwrap .box:focus-visible{outline:3px solid var(--gold);outline-offset:0;box-shadow:none}
+  .col .m .box,.under .box{height:42px;font-size:1.25rem}
+  .col .m .box{width:62px}
+  .pick{display:flex;flex-direction:column;align-items:center;gap:6px}
+  .gwrap .fb{font-size:.98rem;line-height:1.35;margin-top:4px}
+  .tf{display:inline-flex;gap:8px}
+  .tf button,.chip{width:50px;height:44px;border-radius:7px;border:2.5px solid var(--blue);font-weight:700;font-size:1.3rem;display:grid;place-items:center;padding:0;line-height:1}
+  .tf button{background:#fff;color:var(--blue-2)}
+  .tf button:hover{background:var(--sky)}
+  .chip.t{background:var(--blue);color:#fff}
+  .chip.f{background:#fff;color:var(--blue-2)}
+  .slot.ready .tf{animation:glow 1.1s ease-in-out 3}
+  .slot .fb{order:-1;margin:0 0 4px}
+  @keyframes glow{50%{box-shadow:0 0 0 7px var(--gold);border-radius:8px}}
+  .links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+  .links path{fill:none;stroke:var(--blue);stroke-width:2.5;stroke-dasharray:8 7}
+  .links path.tip{fill:var(--blue);stroke:none}
+  /* absolute value: two equations side by side, and the forms of an answer */
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:6px 28px}
+  .forms{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
+  .form{border:2px solid var(--line);background:var(--sky);color:var(--deep);border-radius:8px;padding:7px 14px;min-height:46px;font-weight:700;font-size:1rem}
+  .form .m{font-size:1.2rem}
+  .form:hover:not(:disabled){border-color:var(--blue)}
+  .form[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+  .form:disabled{cursor:default}
+  .form:disabled:not([aria-pressed="true"]){opacity:.5}
+  button.box{width:58px;display:inline-grid;place-items:center}
+  .answer .box.live{background:var(--gold-soft)}
+  .eqn .or{font-family:var(--font);font-size:1.1rem;padding:0 6px}
+  .eqn .piece{display:inline-flex;align-items:center;gap:10px}
+  .m sup{font-size:.68em;line-height:0;vertical-align:.5em}
+  .rung:only-child{flex:0 1 calc(50% - 23px)}
+  /* quadratics: factor boxes, FOIL guide, and + / − buttons */
+  input.box.factor{width:124px}
+  input.box.factor:focus-visible{outline:3px solid var(--gold);outline-offset:0;box-shadow:none}
+  .foil h4{margin:12px 0 8px;font-size:1rem;color:var(--deep)}
+  .foil .fcols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .foil .fcol{background:#fff;border:1px solid var(--line);border-top:5px solid var(--c);border-radius:9px;padding:5px 4px 8px;text-align:center}
+  .foil .L{font-weight:700;font-size:1.3rem;line-height:1.1;color:var(--c)}
+  .foil .w{font-size:.85rem;color:var(--muted)}
+  .foil .fcol .m{display:block;font-size:1.1rem;min-height:1.5em}
+  .foil .fcol .m+.m{font-weight:700;font-size:1.2rem;color:var(--c)}
+  .foil .sum{display:grid;grid-template-columns:max-content 1fr;gap:3px 14px;margin-top:12px;align-items:baseline}
+  .foil .sum b{color:var(--muted);font-size:.97rem}
+  .foil .sum .m{font-size:1.25rem}
+  .foil .t{border-radius:5px;padding:0 4px}
+  .foil .t.ok{background:#D9F0E1;color:var(--good)}
+  .foil .t.no{background:#FADEDB;color:var(--bad);text-decoration:underline wavy;text-underline-offset:4px}
+  .quad .under{padding-top:88px}
+  .quad .under .fact{display:block;position:absolute;top:40px;left:0;right:0;text-align:center;font-size:1.35rem}
+  .signs{display:flex;flex-direction:column;align-items:center;gap:6px;max-width:100%}
+  .signs .box{width:40px;height:38px;font-size:1.3rem;margin:0 1px}
+  .signs .box.live{background:var(--gold-soft)}
+  .signs .mine{font-size:1.2em;padding:0 .12em}
+  .pm{display:inline-flex;gap:8px}
+  .pm button{width:50px;height:42px;border-radius:7px;border:2.5px solid var(--blue);background:#fff;color:var(--blue-2);font-weight:700;font-size:1.5rem;line-height:1;padding:0}
+  .pm button:hover{background:var(--sky)}
+  .fracs .under{min-height:54px}
+  .n3.fracs:not(.stack) .col .m{font-size:1.08rem}
+  /* five intervals: one at a time, with a Check button only under the box in use */
+  .n5 .under .pick:not(.on):not(:focus-within) .btn{visibility:hidden}
+  /* functions: f is blue, g is red */
+  .cf{color:#1F6299;font-weight:700} .cg{color:#C1121F;font-weight:700}
+  .defs{display:flex;flex-wrap:wrap;gap:2px 34px;margin:-6px 0 12px;font-size:1.45rem}
+  .graphbox{max-width:696px;margin:0 auto}
+  .graphbox svg{display:block;width:100%;height:auto;border:1.5px solid var(--line);border-radius:8px;background:#fff}
+  .graphbox svg.live{cursor:crosshair}
+  .gtip{position:relative;z-index:1;width:fit-content;background:#fff;padding:0 8px;min-height:1.5em;margin:8px auto 2px;text-align:center;font-weight:700;color:var(--deep)}
+  .prompt .lab .m{font-size:1.1em}
+  .gwrap.graph{padding:4px 0 8px;max-width:696px;margin-left:auto;margin-right:auto}
+  .gwrap.graph.stack{padding:4px 0 8px}
+  .graph .gn{grid-template-columns:var(--cols)}
+  .graph .links{display:none}
+  .graph .under{min-height:66px}
+  .graph .tval{display:block;position:absolute;top:34px;width:auto;transform:translateX(-50%);font-size:1.3rem;white-space:nowrap}
+  .graph .slot,.graph .nl{position:relative;z-index:1}
+  .tick{position:absolute;width:0;border-left:2.5px dashed var(--deep);transform:translateX(-50%);pointer-events:none}
+  .graph .col .m{font-size:1.15rem}
+  .graph.stack .tops .tf{gap:2px}
+  .graph.stack .tops .tf button{width:30px;height:38px;font-size:1.1rem}
+  .higher{display:grid;gap:6px;justify-items:center}
+  .higher button{border:2.5px solid var(--blue);border-radius:7px;background:#fff;padding:5px 9px;min-height:42px}
+  .higher button:hover{background:var(--sky)}
+  /* four badges in a row */
+  .l4 .rung{padding:16px 9px;min-width:0}
+  .l4 .rung .m{font-size:1.08rem}
+  .l4 .next{width:20px;height:26px}
+  .l4.ladder{gap:7px}
+  /* three intervals on a narrow screen: show only the work for the interval being tested */
+  .gwrap.stack{padding:4px 18px 8px}
+  .stack .cols{display:block;margin-top:6px}
+  .stack .col:not(.on){display:none}
+  .stack .links{display:none}
+  .stack .where{display:block}
+  .stack .col .m{font-size:1.3rem}
+  .stack .under .box{width:58px}
+  .stack .under .btn{padding:5px 8px}
+  .stack .tops .tf{gap:4px}
+  .stack .tops .tf button{width:40px}
+  .fade{animation:fade .35s ease-out}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}}
+
+  .win{display:flex;align-items:center;gap:22px;border:3px solid var(--gold);background:var(--gold-soft);border-radius:14px;padding:18px 22px;margin-top:16px}
+  .win .emblem{animation:pop .7s cubic-bezier(.2,1.5,.4,1)}
+  @keyframes pop{from{transform:scale(.3) rotate(-25deg);opacity:0}}
+
+  .teacher input{padding:8px 10px;border:2px solid var(--blue);border-radius:6px}
+  .teacher h2{margin-bottom:8px}
+  .note{color:var(--muted);font-size:.95rem;margin-top:14px}
+
+  @media (min-width:641px) and (max-width:800px){
+    .l4.ladder{flex-wrap:wrap}
+    .l4 .rung{flex:1 1 40%}
+    .l4 .next{display:none}
+    .l3.ladder{gap:5px}
+    .l3 .rung{padding:18px 5px;min-width:0}
+  }
+  @media (max-width:820px){ .nl.many .val input.box{width:54px;height:42px;font-size:1.1rem;padding:0} }
+  @media (max-width:640px){
+    main{padding:12px}
+    .card{padding:14px 12px}
+    .nl-area{grid-template-columns:minmax(0,1fr)}
+    .palette{grid-template-columns:1fr 1fr;order:-1}
+    .pal{padding:8px 10px;gap:8px;line-height:1.2;font-size:.95rem}
+    .ex-grid{grid-template-columns:1fr}
+    .ex-grid .h{display:none}
+    .bhead{gap:12px;align-items:flex-start}
+    .ladder{flex-direction:column}
+    .next{transform:rotate(90deg)}
+    .prompt .m{font-size:min(1.8rem,7.2vw)}
+    .gwrap{padding:4px 18px 8px}
+    .col{padding:4px 5px 0}
+    .col .m{font-size:1.15rem}
+    .col .m .box{width:50px;height:38px;font-size:1.1rem}
+    .split{grid-template-columns:1fr}
+    .eqn{flex-wrap:wrap;gap:8px}
+    .eqn .piece{gap:7px}
+    .eqn .piece input.box{width:72px;font-size:1.25rem;padding:0 2px}
+    .eqn .piece button.box{width:50px}
+    .foil .fcols{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .foil .sum{grid-template-columns:1fr;gap:0}
+    input.box.factor{width:104px}
+    .rung:only-child{flex:1 1 auto}
+    .n5 .under{padding-top:32px}
+    .gwrap.n5{padding-left:8px;padding-right:8px}
+    .n5 .under .pick{padding:0}
+    .n5 .under .pick .m,.n5 .under .bval{font-size:1.08rem}
+    .n5.stack .under .box{width:46px;font-size:1.05rem;padding:0}
+    .n5 .under .btn{font-size:.85rem;padding:4px 6px}
+    .n5 .tops .tf{gap:2px}
+    .n5.stack .tops .tf button{width:31px;height:38px;font-size:1.1rem}
+    .n5 .tops .chip{width:34px;height:38px;font-size:1.1rem}
+    .win{flex-direction:column;text-align:center}
+    .win .row{justify-content:center}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header><div class="hin">
+  <h1 id="title"></h1>
+  <p id="subtitle"></p>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tabBadges" aria-selected="true">Badges</button>
+    <button class="tab" role="tab" id="tabTeacher" aria-selected="false">Teacher</button>
+  </div>
+</div></header>
+<div id="teacherFlag" class="teacher-flag" hidden>Teacher mode: every badge is unlocked on this device.</div>
+<main id="app"></main>
+
+<script>
+"use strict";
+/* =================================================================
+   SETTINGS
+   ================================================================= */
+const ACTIVITY = {
+  id: "interval-testing-badges",      // unique: namespaces saved progress
+  title: "Interval Testing",
+  subtitle: "Solve inequalities by testing intervals. Level up your badges.",
+  missesToWalkthrough: 3              // this many misses in a row opens the walkthrough
+};
+
+const rint = (a,b) => a + Math.floor(Math.random()*(b-a+1));
+const pick = a => a[rint(0,a.length-1)];
+const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){ const j=rint(0,i); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+
+/* Ranks, lowest to highest. A topic uses as many as it has levels. */
+const RANKS = ["Rookie","Veteran","Champion","Legend"];
+
+/* Each topic is a list of levels, one per rank. Each level has a plan: the exact
+   mix of problems that must be solved without help. A missed slot stays open until it is earned.
+   generate() returns {L, R, rel}: each side is {m, b, form}, with form "mxb" (−3x + 7) or "bmx" (7 − 3x). */
+const nz = (lo,hi) => pick([-1,1])*rint(lo,hi);
+/* ---- absolute value problems: A|mx + b| + D rel C, with integer boundary values ----
+   4 problems: 2 with < or > and 2 with ≤ or ≥. One of the 4 is a special case:
+   the absolute value equals 0 (one boundary) or a negative number (no boundary). */
+function absPlan(){ const sp=rint(0,3); return shuffle(["<",">","≤","≥"]).map((rel,i)=>({rel,special:i===sp})); }
+const ABS_TALLY = [ ["&lt; or &gt;", s => "<>".includes(s.rel)], ["≤ or ≥", s => "≤≥".includes(s.rel)], ["Special case", s => s.special] ];
+function absProblem(slot,outside){
+  let m,b,c,ks,A=1,D=0,C;
+  do {
+    m = pick([2,2,3,4,5])*pick([1,1,-1]);
+    if(!slot.special){ const k1=rint(-9,7), k2=rint(k1+2,Math.min(9,k1+12)); ks=[k1,k2]; c=Math.abs(m)*(k2-k1)/2; b=-m*(k1+k2)/2; }
+    else if(pick([true,false])){ const k=nz(1,8); ks=[k]; c=0; b=-m*k; }
+    else { ks=[]; c=-rint(1,12); b=nz(1,15); }
+    if(outside){ A=rint(2,5); D=nz(1,12); }
+    C=A*c+D;
+  } while(!b || b%1 || c%1 || c>40 || Math.abs(b)>30 || Math.abs(C)>99);
+  return {abs:true, A, D, C, c, ks, I:{m,b,form:m<0?pick(["bmx","bmx","mxb"]):pick(["mxb","mxb","mxb","bmx"])}, rel:slot.rel};
+}
+const BADGES = [{
+  id: "linear", name: "Linear Inequalities",
+  levels: [
+  { title: "Variable on one side", sample: "−3x + 7 > 19",
+    winText: "You solved 4 problems on your own, with positive and negative slopes.",
+    /* 2 positive slope and 2 negative slope; 2 with < or > and 2 with ≤ or ≥.
+       Each slope appears once as mx + b and once as b + mx. */
+    makePlan(){
+      const fp = shuffle(["mxb","bmx"]), fn = shuffle(["mxb","bmx"]);
+      const s = shuffle(["<",">"]), e = shuffle(["≤","≥"]);
+      return shuffle([
+        {slope: 1, form:fp[0], rel:s[0]}, {slope: 1, form:fp[1], rel:e[0]},
+        {slope:-1, form:fn[0], rel:s[1]}, {slope:-1, form:fn[1], rel:e[1]}
+      ]);
+    },
+    tally: [
+      ["Positive slope",  s => s.slope>0], ["Negative slope", s => s.slope<0],
+      ["&lt; or &gt;",    s => "<>".includes(s.rel)], ["≤ or ≥", s => "≤≥".includes(s.rel)]
+    ],
+    generate(slot){
+      let m,b,k,c;
+      do { m = slot.slope*rint(2,9); k = rint(-8,8); b = nz(1,15); c = m*k+b; } while(Math.abs(c)>60);
+      return {L:{m,b,form:slot.form}, R:{m:0,b:c}, rel:slot.rel};
+    },
+    example: () => ({prompt:`2${X} + 5 ≤ 11`, rows:[
+      [`${M(`2${X} + 5 = 11`)}<br>${M(`${X} = 3`)}`, "Change ≤ to = and solve. The answer is the boundary value."],
+      [`Closed circle at ${M("3")}`, "The symbol ≤ includes “equal to,” so 3 is a solution. Include the boundary."],
+      [`Test ${M(`${X} = 0`)}:<br>${M("2(0) + 5 ≤ 11")}<br>${M("5 ≤ 11")} True`, "Pick any number in the interval to the left of 3. True means every number in that interval is a solution."],
+      [`Test ${M(`${X} = 5`)}:<br>${M("2(5) + 5 ≤ 11")}<br>${M("15 ≤ 11")} False`, "Pick any number in the interval to the right of 3. False means none of that interval is a solution."],
+      [`${pictureLine("closed",["3"],[1,0])}${M(`${X} ≤ 3`)}`, "Shade the interval that tested true. Then write the solution as an inequality."]]})
+  },
+  { title: "Variable on both sides", sample: "5x − 4 > 2x + 8",
+    winText: "You solved 4 problems on your own with a variable on both sides.",
+    /* 2 with < or > and 2 with ≤ or ≥ */
+    makePlan: () => shuffle(["<",">","≤","≥"]).map(rel=>({rel})),
+    tally: [ ["&lt; or &gt;", s => "<>".includes(s.rel)], ["≤ or ≥", s => "≤≥".includes(s.rel)] ],
+    generate(slot){
+      let a,c,b,d,k;
+      do { a = nz(2,9); c = nz(2,9); k = rint(-8,8); b = nz(1,15); d = (a-c)*k+b; }
+      while(Math.abs(a-c)<2 || d===0 || Math.abs(d)>30 || Math.abs(a*k+b)>60);
+      const form = () => pick(["mxb","mxb","bmx"]);
+      return {L:{m:a,b,form:form()}, R:{m:c,b:d,form:form()}, rel:slot.rel};
+    },
+    example: () => ({prompt:`5${X} − 4 &gt; 2${X} + 8`, rows:[
+      [`${M(`5${X} − 4 = 2${X} + 8`)}<br>${M(`3${X} − 4 = 8`)}<br>${M(`3${X} = 12`)}<br>${M(`${X} = 4`)}`, "Change &gt; to = and solve. Subtract 2<i>x</i> from both sides so the variable is on one side. The answer is the boundary value."],
+      [`Open circle at ${M("4")}`, "At 4 the two sides are equal, and &gt; does not include “equal to.” Exclude the boundary."],
+      [`Test ${M(`${X} = 0`)}:<br>${M("5(0) − 4 &gt; 2(0) + 8")}<br>${M("−4 &gt; 8")} False`, "Pick any number to the left of 4. Substitute it on both sides."],
+      [`Test ${M(`${X} = 5`)}:<br>${M("5(5) − 4 &gt; 2(5) + 8")}<br>${M("21 &gt; 18")} True`, "Pick any number to the right of 4. Substitute it on both sides."],
+      [`${pictureLine("open",["4"],[0,1])}${M(`${X} &gt; 4`)}`, "Shade the interval that tested true. Then write the solution as an inequality."]]})
+  },
+  { title: "Fractions", sample: () => `${FR(3,2)}${X} + ${FR(2,3)} &lt; ${FR(5,6)}`, frac: true,
+    winText: "You solved 4 problems on your own by clearing the denominators.",
+    /* 2 with < or > and 2 with ≤ or ≥; 2 positive and 2 negative slopes.
+       kf: is the boundary a fraction? (3 of 4)   cf: how many of the two constants are fractions? */
+    makePlan(){ const sl=shuffle([1,1,-1,-1]), kf=shuffle([true,true,true,false]), cf=shuffle([2,2,1,0]);
+      return shuffle(["<",">","≤","≥"]).map((rel,i)=>({rel,slope:sl[i],kf:kf[i],cf:cf[i]})); },
+    tally: [ ["&lt; or &gt;", s => "<>".includes(s.rel)], ["≤ or ≥", s => "≤≥".includes(s.rel)] ],
+    /* the slope is always a fraction; multiplying by N, the least common denominator, gives Mx + B rel C */
+    generate(slot){
+      const part=f=>{ if(!f) return [nz(1,6),1]; let n,d; do{ d=pick([2,3,4,5,6]); n=nz(1,7); }while(gcd(n,d)>1); return [n,d]; };
+      for(;;){
+        let [mn,md]=part(true); mn=Math.abs(mn)*slot.slope;
+        const cf=slot.cf===1?shuffle([true,false]):[slot.cf===2,slot.cf===2], [bn,bd]=part(cf[0]), [cn,cd]=part(cf[1]);
+        const N=lcm(lcm(md,bd),cd), M=mn*N/md, B=bn*N/bd, C=cn*N/cd, t=C-B, d=Math.abs(M)/gcd(t,M);
+        if(N>12||Math.abs(M)<2||Math.abs(M)>12||Math.abs(B)>30||Math.abs(C)>30||!t||Math.abs(t/M)>8||(d>1)!==slot.kf||d>9) continue;
+        const form=pick(["mxb","mxb","bmx"]);
+        return {L:{m:mn/md,b:bn/bd,form}, R:{m:0,b:cn/cd}, rel:slot.rel, clear:{N,M,B,C,dens:[md,bd,cd]}};
+      }
+    },
+    example: () => ({prompt:`${FR(3,2)}${X} + ${FR(2,3)} &lt; ${FR(5,6)}`, rows:[
+      [`${M(`6 · ${FR(3,2)}${X} + 6 · ${FR(2,3)} = 6 · ${FR(5,6)}`)}<br>${M(`9${X} + 4 = 5`)}`, "Change &lt; to =. The denominators are 2, 3, and 6, so multiply every term by 6 to clear them."],
+      [`${M(`9${X} = 1`)}<br>${M(`${X} = ${FR(1,9)}`)}`, "Solve. Leave the boundary as a fraction. Don’t round it."],
+      [`Open circle at ${M(FR(1,9))}`, "The symbol &lt; does not include “equal to.” Exclude the boundary."],
+      [M(`9${X} + 4 &lt; 5`), "Test in the cleared form. The direction has not changed, because 6 is positive."],
+      [`${M("9(0) + 4 &lt; 5")}<br>${M("4 &lt; 5")} True`, `Test a number to the left of ${FR(1,9)}.`],
+      [`${M("9(1) + 4 &lt; 5")}<br>${M("13 &lt; 5")} False`, `Test a number to the right of ${FR(1,9)}.`],
+      [`${pictureLine("open",[FR(1,9)],[1,0])}<div style="margin-top:12px">${M(`${X} &lt; ${FR(1,9)}`)}</div>`, "Shade the interval that tested true. Then write the solution as an inequality."]]})
+  }]
+},{
+  id: "absolute", name: "Absolute Value Inequalities", motif: "absolute",
+  needs: "linear",                      // locked until at least one badge in this topic is earned
+  levels: [
+  { title: "Absolute value alone on one side", sample: "|2x − 5| < 11",
+    winText: "You solved 4 problems on your own, including a special case.",
+    makePlan: () => absPlan(), tally: ABS_TALLY,
+    generate: slot => absProblem(slot,false),
+    example: () => ({prompt:`|2${X} − 1| &lt; 7`, rows:[
+      [`${M(`|2${X} − 1| = 7`)}<br>${M(`2${X} − 1 = 7`)} or ${M(`2${X} − 1 = −7`)}<br>${M(`${X} = 4`)} or ${M(`${X} = −3`)}`, "Change &lt; to =. Look inside the bars: the inside can be 7 or −7, because both are 7 units from zero. Solve both equations to get two boundary values."],
+      [`Open circles at ${M("−3")} and ${M("4")}`, "The symbol &lt; does not include “equal to.” Exclude both boundaries. They make three intervals."],
+      [`${M("|2(−5) − 1| &lt; 7")}<br>${M("11 &lt; 7")} False`, "Test a number to the left of −3."],
+      [`${M("|2(0) − 1| &lt; 7")}<br>${M("1 &lt; 7")} True`, "Test a number between −3 and 4."],
+      [`${M("|2(6) − 1| &lt; 7")}<br>${M("11 &lt; 7")} False`, "Test a number to the right of 4."],
+      [`${pictureLine("open",["−3","4"],[0,1,0])}${M(`−3 &lt; ${X} &lt; 4`)}`, "Shade the interval that tested true. The solution is every number between −3 and 4."],
+      [`Special case: ${M(`|2${X} − 1| &lt; −7`)}`, "An absolute value is never negative, so there are no boundary values. The whole number line is one interval. Test any number: it’s false, so there is no solution."]]})
+  },
+  { title: "More outside the absolute value", sample: "3|2x − 1| + 5 < 14",
+    winText: "You solved 4 problems on your own, isolating the absolute value and handling a special case.",
+    makePlan: () => absPlan(), tally: ABS_TALLY,
+    generate: slot => absProblem(slot,true),
+    example: () => ({prompt:`2|3${X} + 3| − 4 ≥ 8`, rows:[
+      [`${M(`2|3${X} + 3| − 4 = 8`)}<br>${M(`2|3${X} + 3| = 12`)}<br>${M(`|3${X} + 3| = 6`)}`, "Change ≥ to =. Get the absolute value alone: undo the −4, then undo the 2."],
+      [`${M(`3${X} + 3 = 6`)} or ${M(`3${X} + 3 = −6`)}<br>${M(`${X} = 1`)} or ${M(`${X} = −3`)}`, "Look inside the bars: the inside can be 6 or −6. Solve both equations to get two boundary values."],
+      [`Closed circles at ${M("−3")} and ${M("1")}`, "The symbol ≥ includes “equal to.” Include both boundaries."],
+      [`${M("2|3(−4) + 3| − 4 ≥ 8")}<br>${M("14 ≥ 8")} True`, "Test a number to the left of −3. Use the original inequality."],
+      [`${M("2|3(0) + 3| − 4 ≥ 8")}<br>${M("2 ≥ 8")} False`, "Test a number between −3 and 1."],
+      [`${M("2|3(2) + 3| − 4 ≥ 8")}<br>${M("14 ≥ 8")} True`, "Test a number to the right of 1."],
+      [`${pictureLine("closed",["−3","1"],[1,0,1])}${M(`${X} ≤ −3`)} or ${M(`${X} ≥ 1`)}`, "Shade the intervals that tested true. Two separate pieces need “or.”"]]})
+  },
+  { title: "Fraction boundaries", sample: "2|3x − 1| + 4 < 12", frac: true,
+    winText: "You solved 4 problems on your own with boundaries that are fractions.",
+    makePlan: () => absPlan(), tally: ABS_TALLY,
+    /* like Veteran, but every problem has at least one boundary that is not an integer.
+       The special case is an absolute value equal to 0. */
+    generate(slot){
+      for(;;){
+        const m=rint(2,6)*pick([1,1,-1]), b=nz(1,15), c=slot.special?0:rint(1,20), A=rint(2,5), D=nz(1,12), C=A*c+D;
+        const ks=(c?[(c-b)/m,(-c-b)/m]:[-b/m]).sort((x,y)=>x-y), lo=Math.floor(ks[0])+1;
+        if(ks.every(Number.isInteger)||ks.some(k=>Math.abs(k)>9)||C>99||(c&&!(lo<ks[1]))) continue;
+        return {abs:true, A, D, C, c, ks, I:{m,b,form:m<0?"bmx":pick(["mxb","mxb","mxb","bmx"])}, rel:slot.rel};
+      }
+    },
+    example: () => ({prompt:`2|3${X} − 1| + 4 ≥ 12`, rows:[
+      [`${M(`2|3${X} − 1| + 4 = 12`)}<br>${M(`2|3${X} − 1| = 8`)}<br>${M(`|3${X} − 1| = 4`)}`, "Change ≥ to =. Get the absolute value alone: undo the +4, then undo the 2."],
+      [`${M(`3${X} − 1 = 4`)} or ${M(`3${X} − 1 = −4`)}<br>${M(`${X} = ${FR(5,3)}`)} or ${M(`${X} = −1`)}`, "Look inside the bars: the inside can be 4 or −4. Leave a boundary as a fraction. Don’t round it."],
+      [`Closed circles at ${M("−1")} and ${M(FR(5,3))}`, "The symbol ≥ includes “equal to.” Include both boundaries."],
+      [`${M("2|3(−2) − 1| + 4 ≥ 12")}<br>${M("18 ≥ 12")} True`, "Test a number to the left of −1."],
+      [`${M("2|3(0) − 1| + 4 ≥ 12")}<br>${M("6 ≥ 12")} False`, `Test a number between −1 and ${FR(5,3)}. An integer keeps the work simple.`],
+      [`${M("2|3(2) − 1| + 4 ≥ 12")}<br>${M("14 ≥ 12")} True`, `Test a number to the right of ${FR(5,3)}.`],
+      [`${pictureLine("closed",["−1",FR(5,3)],[1,0,1])}<div style="margin-top:12px">${M(`${X} ≤ −1`)} or ${M(`${X} ≥ ${FR(5,3)}`)}</div>`, "Shade the intervals that tested true. Two separate pieces need “or.”"]]})
+  },
+  { title: "Between two numbers", sample: "5 < |x − 7| < 9",
+    winText: "You solved 4 problems on your own with four boundaries and five intervals.",
+    /* 2 with < and 2 with ≤. Each symbol gets one |x ± c| and one |mx + b|. */
+    makePlan: () => shuffle([{rel:"<",simple:true},{rel:"<",simple:false},{rel:"≤",simple:true},{rel:"≤",simple:false}]),
+    tally: [ ["&lt;", s => s.rel==="<"], ["≤", s => s.rel==="≤"] ],
+    /* lo rel |mx + b| rel hi, with four integer boundaries at least 2 apart */
+    generate(slot){
+      for(;;){
+        const m=slot.simple?1:pick([2,2,3,4,5]), b=nz(1,12), lo=rint(1,15), hi=rint(lo+2,30);
+        const ks=[-hi,-lo,lo,hi].map(c=>(c-b)/m);
+        if(!ks.every(Number.isInteger)||ks.some(k=>Math.abs(k)>16)||ks[1]-ks[0]<2||ks[2]-ks[1]<2) continue;
+        return {comp:true, lo, hi, ks, I:{m,b,form:"mxb"}, rel:slot.rel};
+      }
+    },
+    example: () => ({prompt:`5 &lt; |${X} − 7| &lt; 9`, rows:[
+      [`${M(`|${X} − 7| = 5`)} and ${M(`|${X} − 7| = 9`)}`, "Change each &lt; to =. That makes two equations."],
+      [`${M(`${X} − 7 = 5`)} or ${M(`${X} − 7 = −5`)}<br>${M(`${X} = 12`)} or ${M(`${X} = 2`)}`, "Look inside the bars: the inside can be 5 or −5."],
+      [`${M(`${X} − 7 = 9`)} or ${M(`${X} − 7 = −9`)}<br>${M(`${X} = 16`)} or ${M(`${X} = −2`)}`, "The inside can also be 9 or −9. That’s four boundary values in all."],
+      [`Open circles at ${M("−2")}, ${M("2")}, ${M("12")}, and ${M("16")}`, "The symbol &lt; does not include “equal to.” Four boundaries make five intervals."],
+      [`${M(`${X} = −3`)}: ${M("5 &lt; |(−3) − 7| &lt; 9")}<br>${M("5 &lt; 10 &lt; 9")} False`, "Substitute into the original. Both parts must be true, and 10 is not less than 9."],
+      [`${M(`${X} = 0`)}: ${M("5 &lt; 7 &lt; 9")} True<br>${M(`${X} = 7`)}: ${M("5 &lt; 0 &lt; 9")} False<br>${M(`${X} = 14`)}: ${M("5 &lt; 7 &lt; 9")} True<br>${M(`${X} = 17`)}: ${M("5 &lt; 10 &lt; 9")} False`, "Test a number from each of the other four intervals the same way."],
+      [`${pictureLine("open",["−2","2","12","16"],[0,1,0,1,0])}${M(`−2 &lt; ${X} &lt; 2`)} or ${M(`12 &lt; ${X} &lt; 16`)}`, "Shade the intervals that tested true. Each piece is between two numbers, and two separate pieces need “or.”"]]})
+  }]
+},{
+  id: "quadratic", name: "Quadratic Inequalities", motif: "quadratic",
+  needs: "linear",
+  levels: [
+  { title: "Factor, then test the signs", sample: "x² − x − 6 ≥ 0",
+    winText: "You solved 4 problems on your own by factoring.",
+    /* 2 with < or > and 2 with ≤ or ≥. One of the 4 is a difference of squares, like x² − 9. */
+    makePlan(){ const sq=rint(0,3); return shuffle(["<",">","≤","≥"]).map((rel,i)=>({rel,square:i===sq})); },
+    tally: [ ["&lt; or &gt;", s => "<>".includes(s.rel)], ["≤ or ≥", s => "≤≥".includes(s.rel)] ],
+    /* x² + bx + c with one negative and one positive integer boundary. No middle term only for a difference of squares. */
+    generate(slot){
+      let n,k; do { n=-rint(1,9); k=rint(1,9); } while(n+k===0 || -n*k>54);
+      if(slot.square) n=-k;
+      return {quad:true, bq:-(n+k), cq:n*k, ks:[n,k], rel:slot.rel};
+    },
+    example: () => ({prompt:`${X}<sup>2</sup> − 2${X} − 8 &lt; 0`, rows:[
+      [`${M(`${X}<sup>2</sup> − 2${X} − 8 = 0`)}<br>${M(`(${X} − 4)(${X} + 2) = 0`)}`, "Change &lt; to = and factor. Two numbers that multiply to −8 and add to −2 are −4 and 2."],
+      [`${M(`${X} = 4`)} or ${M(`${X} = −2`)}`, "Each factor equals zero at a boundary value."],
+      [`Open circles at ${M("−2")} and ${M("4")}`, "The symbol &lt; does not include “equal to.” Exclude both boundaries. They make three intervals."],
+      [`${M(`${X} = −3`)}: ${M("(−3 − 4)(−3 + 2) &lt; 0")}<br>${M("(−)(−) &lt; 0")}<br>${M("+ &lt; 0")} False`, "Test a number to the left of −2 in the factored form. You only need the sign of each factor. Negative times negative is positive."],
+      [`${M(`${X} = 0`)}: ${M("(0 − 4)(0 + 2) &lt; 0")}<br>${M("(−)(+) &lt; 0")}<br>${M("− &lt; 0")} True`, "Test a number between −2 and 4. Negative times positive is negative, and a negative number is less than 0."],
+      [`${M(`${X} = 5`)}: ${M("(5 − 4)(5 + 2) &lt; 0")}<br>${M("(+)(+) &lt; 0")}<br>${M("+ &lt; 0")} False`, "Test a number to the right of 4."],
+      [`${pictureLine("open",["−2","4"],[0,1,0])}${M(`−2 &lt; ${X} &lt; 4`)}`, "Shade the interval that tested true. The solution is every number between −2 and 4."],
+      [`No ${X} term: ${M(`${X}<sup>2</sup> − 9 &lt; 0`)}<br>${M(`(${X} − 3)(${X} + 3) = 0`)}`, "This is a difference of squares. The two numbers multiply to −9 and add to 0, so they are −3 and 3. Then test the intervals the same way."]]})
+  },
+  { title: "Quadratic on one side, linear on the other", sample: "x² + 5x − 4 < 2x + 6",
+    winText: "You solved 4 problems on your own by getting zero on one side, factoring, and testing signs.",
+    /* 2 with < or > and 2 with ≤ or ≥. Boundary signs: one problem with both negative,
+       one with both positive, one with one of each, and one of any kind. */
+    makePlan(){ const g=shuffle(["neg","pos","mix",pick(["neg","pos","mix"])]); return shuffle(["<",">","≤","≥"]).map((rel,i)=>({rel,signs:g[i]})); },
+    tally: [ ["&lt; or &gt;", s => "<>".includes(s.rel)], ["≤ or ≥", s => "≤≥".includes(s.rel)] ],
+    /* x² + Bx + C rel Dx + E; the standard form x² + bq·x + cq has two nonzero integer zeros */
+    generate(slot){
+      let n,k,B,C,D,E,bq,cq;
+      do {
+        n=rint(1,9)*(slot.signs==="pos"?1:-1); k=rint(1,9)*(slot.signs==="neg"?-1:1); if(n>k) [n,k]=[k,n];
+        bq=-(n+k); cq=n*k; D=nz(1,9); E=nz(1,15); B=bq+D; C=cq+E;
+      } while(k-n<2 || Math.abs(cq)>54 || Math.abs(B)>12 || Math.abs(C)>40);
+      return {quad:true, lin:{B,C,D,E}, bq, cq, ks:[n,k], rel:slot.rel};
+    },
+    example: () => ({prompt:`${X}<sup>2</sup> − 4${X} + 7 ≥ 2${X} + 2`, rows:[
+      [`${M(`${X}<sup>2</sup> − 4${X} + 7 = 2${X} + 2`)}<br>${M(`${X}<sup>2</sup> − 6${X} + 5 = 0`)}`, "Change ≥ to =. Subtract 2<i>x</i> and 2 from both sides to get zero on one side."],
+      [`${M(`(${X} − 1)(${X} − 5) = 0`)}<br>${M(`${X} = 1`)} or ${M(`${X} = 5`)}`, "Factor. Each factor equals zero at a boundary value."],
+      [`Closed circles at ${M("1")} and ${M("5")}`, "The symbol ≥ includes “equal to.” Include both boundaries."],
+      [M(`(${X} − 1)(${X} − 5) ≥ 0`), "Put the inequality symbol back in the factored form. Its direction has not changed, because you only added or subtracted on both sides."],
+      [`${M(`${X} = 0`)}: ${M("(−)(−) ≥ 0")}<br>${M("+ ≥ 0")} True`, "Test a number to the left of 1."],
+      [`${M(`${X} = 3`)}: ${M("(+)(−) ≥ 0")}<br>${M("− ≥ 0")} False`, "Test a number between 1 and 5."],
+      [`${M(`${X} = 6`)}: ${M("(+)(+) ≥ 0")}<br>${M("+ ≥ 0")} True`, "Test a number to the right of 5."],
+      [`${pictureLine("closed",["1","5"],[1,0,1])}${M(`${X} ≤ 1`)} or ${M(`${X} ≥ 5`)}`, "Shade the intervals that tested true. Two separate pieces need “or.”"]]})
+  },
+  { title: "Same signs and special cases", sample: "x² − 2x + 5 ≤ 4x − 4",
+    winText: "You solved 4 problems on your own, including a perfect square.",
+    /* 2 with < or > and 2 with ≤ or ≥. One perfect square (the special case), one with two
+       negative boundaries, one with two positive, and one more with matching signs. */
+    makePlan(){ const g=shuffle(["square","neg","pos",pick(["neg","pos"])]); return shuffle(["<",">","≤","≥"]).map((rel,i)=>({rel,signs:g[i],special:g[i]==="square"})); },
+    tally: ABS_TALLY,
+    generate(slot){
+      if(slot.signs!=="square") return BADGES.find(b=>b.id==="quadratic").levels[1].generate(slot);
+      let h,B,C,D,E; do { h=nz(1,7); D=nz(1,9); E=nz(1,15); B=-2*h+D; C=h*h+E; } while(Math.abs(B)>12||Math.abs(C)>50);
+      return {quad:true, lin:{B,C,D,E}, bq:-2*h, cq:h*h, ks:[h], rel:slot.rel};
+    },
+    example: () => ({prompt:`${X}<sup>2</sup> − 2${X} + 5 ≤ 4${X} − 4`, rows:[
+      [`${M(`${X}<sup>2</sup> − 2${X} + 5 = 4${X} − 4`)}<br>${M(`${X}<sup>2</sup> − 6${X} + 9 = 0`)}`, "Change ≤ to =. Subtract 4<i>x</i> and add 4 on both sides to get zero on one side."],
+      [`${M(`(${X} − 3)(${X} − 3) = 0`)}<br>${M(`${X} = 3`)}`, "This is a perfect square. Both factors are the same, so there is only one boundary value."],
+      [`Closed circle at ${M("3")}`, "The symbol ≤ includes “equal to.” Include the boundary. It makes two intervals."],
+      [`${M(`${X} = 0`)}: ${M("(−)(−) ≤ 0")}<br>${M("+ ≤ 0")} False`, "Test a number to the left of 3."],
+      [`${M(`${X} = 4`)}: ${M("(+)(+) ≤ 0")}<br>${M("+ ≤ 0")} False`, "Test a number to the right of 3. A number times itself is never negative."],
+      [`${pictureLine("closed",["3"],[0,0])}${M(`${X} = 3`)}`, "Neither interval is shaded, but the circle is closed. The only solution is 3. With &lt;, there would be no solution. With ≥, every real number would be a solution."]]})
+  }]
+},{
+  id: "graphs", name: "Inequalities from Graphs", motif: "graph",
+  needs: "linear",
+  levels: [
+  { title: "Quadratic and line", sample: () => `${FX} &lt; ${GX}`,
+    winText: "You solved 4 problems on your own by reading a graph.",
+    /* 2 with < or > and 2 with ≤ or ≥ */
+    makePlan: () => shuffle(["<",">","≤","≥"]).map(rel=>({rel})),
+    tally: [ ["&lt; or &gt;", s => "<>".includes(s.rel)], ["≤ or ≥", s => "≤≥".includes(s.rel)] ],
+    /* f(x) = x² + Bx + C and g(x) = Dx + E cross at two integers, at least 3 apart.
+       Both crossings, the vertex, and one step past each crossing all fit in the window. */
+    generate(slot){
+      for(;;){
+        const n=rint(-5,2), k=rint(n+3,5), D=nz(1,3), E=rint(-6,6), B=D-n-k, C=n*k+E;
+        const F=x=>x*x+B*x+C, G=x=>D*x+E, fits=y=>Math.abs(y)<=9;
+        if(Math.abs(B)>6||C-B*B/4<-9||![n,k,n-1,k+1].every(x=>fits(F(x))&&fits(G(x)))) continue;
+        return {graph:true, B, C, D, E, ks:[n,k], rel:slot.rel};
+      }
+    },
+    example: () => {
+      const p={graph:true,B:0,C:0,D:2,E:3,ks:[-1,3],rel:"<"}, g=graphView(p); g.crossings(); [-2,0,4].forEach(x=>g.line(x,true));
+      return {prompt:`${FX} &lt; ${GX}`, before:`<div class="defs" style="margin:6px 14px;font-size:1.2rem">${M(`${FX} = ${X}<sup>2</sup>`)}${M(`${GX} = 2${X} + 3`)}</div><div style="padding:0 14px">${g.el.outerHTML}</div>`, rows:[
+      [`The graphs cross at ${M(`${X} = −1`)} and ${M(`${X} = 3`)}`, "At a point of intersection, the two functions are equal. Those <i>x</i>-values are the boundaries."],
+      [`Open circles at ${M("−1")} and ${M("3")}`, "The symbol &lt; does not include “equal to.” Exclude both boundaries. They make three intervals."],
+      [`At ${M(`${X} = −2`)}: ${M(`${FX} &gt; ${GX}`)}<br>${M(`${FX} &lt; ${GX}`)} is False`, "Draw a dashed vertical line in the left interval. The blue graph is higher, so <i>f</i>(<i>x</i>) is greater there."],
+      [`At ${M(`${X} = 0`)}: ${M(`${FX} &lt; ${GX}`)}<br>${M(`${FX} &lt; ${GX}`)} is True`, "In the middle interval, the blue graph is lower."],
+      [`At ${M(`${X} = 4`)}: ${M(`${FX} &gt; ${GX}`)}<br>${M(`${FX} &lt; ${GX}`)} is False`, "In the right interval, the blue graph is higher again."],
+      [`${pictureLine("open",["−1","3"],[0,1,0])}${M(`−1 &lt; ${X} &lt; 3`)}`, "Shade the interval that tested true. The solution is every <i>x</i>-value where the blue graph is below the red graph."]]}; }
+  }]
+}];
+
+/* =================================================================
+   STORAGE
+   ================================================================= */
+const TEACHER_HASH = "07bfe79e654de8803f0a45b8df0559a19e7f6bfba1f093881dad684ddcd836e4"; // SHA-256 only
+const KEY = s => `${ACTIVITY.id}:${s}`;
+function load(n,f){ try{ const v=localStorage.getItem(KEY(n)); return v?JSON.parse(v):f; }catch(e){ return f; } }
+function save(n,v){ try{ localStorage.setItem(KEY(n),JSON.stringify(v)); }catch(e){} }
+let progress = load("progress",{badges:{}});
+let teacher = load("teacher",false);
+if(progress.badges["0"]){ progress.badges["linear:1"]=progress.badges["0"]; delete progress.badges["0"]; }   // saves from the first version
+function rec(t,l){
+  const k=`${BADGES[t].id}:${l+1}`;
+  if(!progress.badges[k]) progress.badges[k] = {plan:BADGES[t].levels[l].makePlan(), earned:false, misses:0};
+  const b=progress.badges[k];
+  if(k==="quadratic:1"&&!b.earned&&b.plan.every(s=>s.square===undefined)){ const o=b.plan.find(s=>!s.done); if(o) o.square=true; }   // badges started before difference of squares was added
+  return b;
+}
+const saveP = () => save("progress",progress);
+const topicOpen = t => { const n=BADGES[t].needs, k=BADGES.findIndex(b=>b.id===n); return !n || BADGES[k].levels.some((_,l)=>rec(k,l).earned); };
+const isUnlocked = (t,l) => teacher || (l===0 ? topicOpen(t) : rec(t,l-1).earned);
+
+/* =================================================================
+   MATH HELPERS
+   ================================================================= */
+let fracMode = false;                                            // on for Champion levels that use fractions
+const near = (a,b) => Math.abs(a-b)<1e-9;
+const gcd = (a,b) => b ? gcd(b,a%b) : Math.abs(a);
+const lcm = (a,b) => a*b/gcd(a,b);
+const FR = (n,d) => `<span class="fr" role="img" aria-label="${n}/${d}"><span>${n}</span><span>${d}</span></span>`;
+/* a positive decimal as [top, bottom] in simplest form */
+function toFrac(a){ for(let d=1;d<=400;d++) if(near(a*d,Math.round(a*d))) return [Math.round(a*d),d]; return null; }
+function fmtNum(n,frac){
+  const a=Math.abs(n), sign=n<0&&!near(n,0)?"−":"", f=fracMode&&toFrac(a);
+  return sign+(f ? f[1]===1?f[0]:frac(...f) : String(+a.toFixed(4)));
+}
+const num = n => fmtNum(n,FR);                                   // for the page
+const numText = n => fmtNum(n,(a,b)=>`${a}/${b}`);               // plain text, for labels
+const plain = h => String(h).replace(/<span class="fr"[^>]*aria-label="([^"]*)">.*?<\/span><\/span>/g,"$1");
+/* on fraction levels, decimals and unsimplified fractions get a reminder, not a miss */
+function fracIssue(raw){
+  if(!fracMode) return "";
+  const t=String(raw).replace(/[−–—]/g,"-").trim(), m=t.replace(/\s+/g,"").match(/(-?\d+)\/(-?\d+)/);
+  if(/^-?\d+\s+\d+\/\d+$/.test(t)) return "Write a mixed number as one fraction, like 3/2.";
+  if(t.includes(".")) return "Type a fraction, like 1/3, instead of a decimal.";
+  if(m&&(gcd(+m[1],+m[2])!==1||+m[2]<=1)) return "Write your fraction in simplest form.";
+  return "";
+}
+const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const M = h => `<span class="m">${h}</span>`;
+const X = "<i>x</i>";
+const TEST = {"<":(a,b)=>a<b&&!near(a,b), ">":(a,b)=>a>b&&!near(a,b), "≤":(a,b)=>a<b||near(a,b), "≥":(a,b)=>a>b||near(a,b)};
+const WORD = {"<":"less than", ">":"greater than", "≤":"less than or equal to", "≥":"greater than or equal to", "=":"equal to"};
+const FLIP = {"<":">", ">":"<", "≤":"≥", "≥":"≤"};
+const strict = r => r==="<"||r===">";
+const solRel = p => p.m>0 ? p.rel : FLIP[p.rel];
+const solSide = p => "<≤".includes(solRel(p)) ? 0 : 1;      // 0 = left interval, 1 = right interval
+/* one side of the inequality as [before, after] around the variable */
+function parts(s){
+  const co=v=>Math.abs(v)===1?(v<0?"−":""):num(v);              // 1x is written x
+  return s.form==="mxb" ? [co(s.m), ` ${s.b<0?"−":"+"} ${num(Math.abs(s.b))}`]
+                        : [`${num(s.b)} ${s.m<0?"−":"+"} ${co(Math.abs(s.m))}`, ""];
+}
+const side = s => s.m ? parts(s).join(X) : num(s.b);
+const subst = (s,v) => s.m ? parts(s).join(`(${v})`) : num(s.b);
+const valAt = (s,x) => s.m*x+s.b;
+/* add the net slope m and the boundary k */
+const solved = p => { if(!p.ks){ p.m=p.L.m-p.R.m; p.k=(p.R.b-p.L.b)/p.m; p.ks=[p.k]; } p.multi=!!(p.abs||p.quad||p.comp||p.graph); return p; };      // multi: can have two boundaries
+/* A|inside| + D */
+const absWrap = (p,inside) => `${p.A===1?"":p.A}|${inside}|${p.D?` ${p.D<0?"−":"+"} ${Math.abs(p.D)}`:""}`;
+/* x² + bx + c, and a factor x + q */
+const signed = (n,v) => `${n<0?"−":"+"} ${v&&Math.abs(n)===1?"":Math.abs(n)}${v||""}`;
+const quadHTML = (b,c) => `${X}<sup>2</sup>${b?` ${signed(b,X)}`:""}${c?` ${signed(c)}`:""}`;
+const factorHTML = (q,v) => `${v===undefined?X:num(v)}${q?` ${signed(q)}`:""}`;
+const linTerm = m => `${Math.abs(m)===1?"":Math.abs(m)}${X}`;            // without its sign
+const linHTML = (m,b) => `${m<0?"−":""}${Math.abs(m)===1?"":Math.abs(m)}${X} ${signed(b)}`;
+/* any kind of problem: each side as math, with a value substituted, and its value at x */
+const FX = `<span class="cf"><i>f</i>(<i>x</i>)</span>`, GX = `<span class="cg"><i>g</i>(<i>x</i>)</span>`;
+const leftSide  = p => p.graph ? FX : p.lin ? quadHTML(p.lin.B,p.lin.C) : p.quad ? quadHTML(p.bq,p.cq) : p.abs ? absWrap(p,side(p.I)) : side(p.L);
+const rightSide = p => p.graph ? GX : p.lin ? linHTML(p.lin.D,p.lin.E) : p.quad ? "0" : p.abs ? num(p.C) : side(p.R);
+const leftSub   = (p,v) => p.abs ? absWrap(p,subst(p.I,v)) : subst(p.L,v);
+const rightSub  = (p,v) => p.abs ? num(p.C) : subst(p.R,v);
+const leftAt    = (p,x) => p.graph ? x*x+p.B*x+p.C : p.lin ? x*x+p.lin.B*x+p.lin.C : p.quad ? (x-p.ks[0])*(x-p.ks[1]) : p.abs ? p.A*Math.abs(valAt(p.I,x))+p.D : valAt(p.L,x);
+const rightAt   = (p,x) => p.graph ? p.D*x+p.E : p.lin ? p.lin.D*x+p.lin.E : p.quad ? 0 : p.abs ? p.C : valAt(p.R,x);
+const absAt     = (p,x) => Math.abs(valAt(p.I,x));
+const compound  = (p,mid) => `${p.lo} ${esc(p.rel)} ${mid} ${esc(p.rel)} ${p.hi}`;      // lo < mid < hi
+const isTrue    = (p,x) => p.comp ? TEST[p.rel](p.lo,absAt(p,x))&&TEST[p.rel](absAt(p,x),p.hi) : TEST[p.rel](leftAt(p,x),rightAt(p,x));
+const ineq = p => p.comp ? M(compound(p,`|${side(p.I)}|`)) : M(`${leftSide(p)} ${esc(p.rel)} ${rightSide(p)}`);
+/* a number inside interval j (0 = leftmost) */
+const inside = (p,j) => { const lo=p.ks[j-1], hi=p.ks[j]; return lo===undefined ? (hi===undefined||hi>0?0:Math.floor(hi)-1) : hi===undefined ? (lo<0?0:Math.ceil(lo)+1) : lo<0&&hi>0 ? 0 : Math.floor(lo)+1<hi ? Math.floor(lo)+1 : (lo+hi)/2; };
+const truths = p => Array.from({length:p.ks.length+1},(_,j)=>isTrue(p,inside(p,j)));
+/* the form of an answer that can have two boundaries: between, outside, point, none, or all */
+function kindOf(p){
+  const less="<≤".includes(p.rel);
+  if(p.comp) return "two";
+  if(p.ks.length===2) return less?"between":"outside";
+  if(!p.ks.length) return less?"none":"all";
+  return {"<":"none","≤":"point",">":"outside","≥":"all"}[p.rel];
+}
+/* a sentence that states the solution */
+function solution(p){
+  if(!p.multi) return `${ineq(p)} is true when ${M(`${X} ${esc(solRel(p))} ${num(p.k)}`)}.`;
+  const s=strict(p.rel), lt=s?"&lt;":"≤", gt=s?"&gt;":"≥", k=p.ks.map(num), a=num(p.ks[0]), b=num(p.ks[p.ks.length-1]);
+  return `${ineq(p)} `+{ between:`is true when ${M(`${a} ${lt} ${X} ${lt} ${b}`)}.`,
+    outside:`is true when ${M(`${X} ${lt} ${a}`)} or ${M(`${X} ${gt} ${b}`)}.${p.ks.length===1?` That’s every number except ${M(a)}.`:""}`,
+    two:p.comp?`is true when ${M(`${k[0]} ${lt} ${X} ${lt} ${k[1]}`)} or ${M(`${k[2]} ${lt} ${X} ${lt} ${k[3]}`)}.`:"",
+    point:`is true only when ${M(`${X} = ${a}`)}.`, none:"has no solution.", all:"is true for all real numbers." }[kindOf(p)];
+}
+/* read a typed number: −4, -4, x = -4, 2.5, 12/-3 */
+function readNum(raw){
+  const t = String(raw).replace(/[−–—]/g,"-").replace(/\s+/g,"").replace(/^x=/i,"").replace(/^\((.*)\)$/,"$1");
+  let m = String(raw).replace(/[−–—]/g,"-").trim().match(/^(-?)(\d+)\s+(\d+)\/(\d+)$/); if(m && +m[4]) return (m[1]?-1:1)*(+m[2]+m[3]/m[4]);   // mixed number
+  m = t.match(/^[+-]?(\d+\.?\d*|\.\d+)$/); if(m) return +t;
+  m = t.match(/^([+-]?\d+)\/([+-]?\d+)$/); if(m && +m[2]) return m[1]/m[2];
+  return null;
+}
+
+/* =================================================================
+   DOM HELPERS
+   ================================================================= */
+const app = document.getElementById("app");
+function el(html){ const t=document.createElement("template"); t.innerHTML=html.trim(); return t.content.firstElementChild; }
+const focusOn = n => { if(n) n.focus({preventScroll:false}); };
+
+/* ---- badge art: a shield that gains stars, laurels, a crown, and wings with each rank ---- */
+let artId=0;
+function badgeArt(rank,motif){
+  const id="a"+(++artId), metal=[["#F0BE94","#B4693A","#7A4020"],["#FFFFFF","#AEBFCC","#6D8293"],["#FFF0A0","#FFD100","#C98F00"],["#FFF7CC","#FFD100","#D98E00"]][rank];
+  const field=[["#4C97CE","#2774AE"],["#2774AE","#005587"],["#005587","#003B5C"],["#0B4F7D","#00263D"]][rank];
+  const S="M100 42C118 53 142 58 160 55V108C160 148 131 173 100 188C69 173 40 148 40 108V55C58 58 82 53 100 42Z";
+  const rad=d=>d*Math.PI/180, star=(x,y,R)=>`<polygon points="${Array.from({length:10},(_,i)=>{ const q=i%2?R*.42:R,a=rad(i*36-90); return `${(x+q*Math.cos(a)).toFixed(1)},${(y+q*Math.sin(a)).toFixed(1)}`; }).join(" ")}"/>`;
+  let back="", front="";
+  if(rank===3){                                                   // Legend: sunburst and wings
+    back+=`<g fill="#FFD100">${Array.from({length:24},(_,i)=>`<path d="M100 108L${97-(i%2?0:2)} ${i%2?20:6}H${103+(i%2?0:2)}Z" opacity="${i%2?.45:.8}" transform="rotate(${i*15} 100 108)"/>`).join("")}</g>`;
+    const wing=[0,1,2,3,4].map(i=>`<path d="M52 ${132-i*15}C${34-i*2} ${134-i*17} ${20-i*3} ${124-i*20} ${12-i*2} ${106-i*20}C${26-i} ${112-i*19} ${42} ${108-i*14} 56 ${108-i*11}Z" fill="${i%2?"#fff":"#DCEAF5"}" stroke="#005587" stroke-width="2.5" stroke-linejoin="round"/>`).join("");
+    back+=`<g>${wing}</g><g transform="matrix(-1 0 0 1 200 0)">${wing}</g>`;
+  }
+  if(rank===1||rank===2){                                         // Veteran and Champion: laurels
+    const leaf=[0,1,2,3,4,5,6].map(i=>{ const a=rad(122+i*14.5), x=100+82*Math.cos(a), y=112+82*Math.sin(a), t=122+i*14.5+90;
+      return `<ellipse cx="${x-7*Math.cos(a)}" cy="${y-7*Math.sin(a)}" rx="13" ry="5.5" transform="rotate(${t+28} ${x-7*Math.cos(a)} ${y-7*Math.sin(a)})"/><ellipse cx="${x+6*Math.cos(a)}" cy="${y+6*Math.sin(a)}" rx="13" ry="5.5" transform="rotate(${t-28} ${x+6*Math.cos(a)} ${y+6*Math.sin(a)})"/>`; }).join("");
+    const half=`<path d="M57 182A82 82 0 0 1 24 80" fill="none" stroke="${metal[2]}" stroke-width="3"/><g fill="url(#${id}m)" stroke="${metal[2]}" stroke-width="1.3">${leaf}</g>`;
+    back+=`${half}<g transform="matrix(-1 0 0 1 200 0)">${half}</g>`;
+  }
+  if(rank>=2){                                                    // Champion and Legend: crown
+    front+=`<g stroke="#A87400" stroke-width="2.5" stroke-linejoin="round"><path d="M66 44L58 14L80 28L100 4L120 28L142 14L134 44Z" fill="url(#${id}c)"/><path d="M66 42H134V52H66Z" fill="#FFD100"/></g>
+      <g fill="${rank===3?"#2774AE":"#FFF7CC"}" stroke="#A87400" stroke-width="1.5"><circle cx="58" cy="13" r="5"/><circle cx="100" cy="6" r="5.5"/><circle cx="142" cy="13" r="5"/></g>`;
+    if(rank===3) front+=`<path d="M100 24L107 33L100 42L93 33Z" fill="#2774AE" stroke="#fff" stroke-width="1.5"/>`;
+  }
+  const n=rank+1, stars=Array.from({length:n},(_,i)=>star(100+(i-(n-1)/2)*(n>3?22:25),82-(n>2&&i>0&&i<n-1?3:0),n>3?10:11.5)).join("");
+  return `<defs><linearGradient id="${id}m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${metal[0]}"/><stop offset=".5" stop-color="${metal[1]}"/><stop offset="1" stop-color="${metal[2]}"/></linearGradient>
+      <linearGradient id="${id}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${field[0]}"/><stop offset="1" stop-color="${field[1]}"/></linearGradient>
+      <linearGradient id="${id}c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF0A0"/><stop offset="1" stop-color="#F2B200"/></linearGradient></defs>
+    ${back}<path d="${S}" fill="url(#${id}m)" stroke="${metal[2]}" stroke-width="3"/>
+    <path d="${S}" fill="url(#${id}f)" stroke="${metal[2]}" stroke-width="2" transform="translate(100 114) scale(.83) translate(-100 -114)"/>
+    <path d="M100 58C113 65 134 70 149 68V106C149 112 147 118 145 123C118 104 82 98 51 106V68C66 70 87 65 100 58Z" fill="#fff" opacity=".1"/>
+    <g fill="${["#FFDDBF","#FFFFFF","#FFD100","#FFD100"][rank]}" stroke="${metal[2]}" stroke-width="1">${stars}</g>
+    ${motif==="absolute"?`<path d="M62 101V135M138 101V135" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+      <path d="M84 118H116" stroke="#FFD100" stroke-width="9"/><g fill="${field[1]}" stroke="#FFD100" stroke-width="4.5"><circle cx="81" cy="118" r="8"/><circle cx="119" cy="118" r="8"/></g>`
+    :motif==="graph"?`<path d="M56 130L144 101" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M72 100Q100 168 128 100" fill="none" stroke="#FFD100" stroke-width="6"/>
+      <g fill="${field[1]}" stroke="#FFD100" stroke-width="4"><circle cx="82" cy="121" r="6"/><circle cx="125" cy="107" r="6"/></g>`
+    :motif==="quadratic"?`<path d="M58 114H142" stroke="#fff" stroke-width="3.5"/><path d="M50 114l11-7v14zM150 114l-11-7v14z" fill="#fff"/>
+      <path d="M68 100Q100 172 132 100" fill="none" stroke="#FFD100" stroke-width="6"/><g fill="${field[1]}" stroke="#FFD100" stroke-width="4"><circle cx="75" cy="114" r="6.5"/><circle cx="125" cy="114" r="6.5"/></g>`
+    :`<path d="M58 118H140" stroke="#fff" stroke-width="3.5"/><path d="M147 118l-11-7v14z" fill="#fff"/>
+    <path d="M64 118H98" stroke="#FFD100" stroke-width="9"/><path d="M52 118l15-11v22z" fill="#FFD100"/><circle cx="104" cy="118" r="8" fill="${field[1]}" stroke="#FFD100" stroke-width="4.5"/>`}
+    ${front}`;
+}
+function ribbonArt(rank){
+  const id="r"+(++artId);
+  return `<path d="M18 172L36 166V194L18 204L25 188Z M182 172L164 166V194L182 204L175 188Z" fill="#C98F00"/>
+    <path d="M28 160Q100 178 172 160V190Q100 208 28 190Z" fill="#FFD100" stroke="#A87400" stroke-width="2" stroke-linejoin="round"/>
+    <path id="${id}" d="M30 184Q100 201 170 184" fill="none"/>
+    <text font-family="Atkinson Hyperlegible,Segoe UI,Arial,sans-serif" font-weight="700" font-size="18" letter-spacing="1.5" fill="#003B5C" text-anchor="middle"><textPath href="#${id}" startOffset="50%">${RANKS[rank].toUpperCase()}</textPath></text>`;
+}
+/* Color comes in whole pieces, so it never cuts across part of the art:
+   1st quarter = ribbon, 2nd = number line, 3rd = stars, 4th = everything. */
+function badgePic(rank,done,total,size,motif){
+  const top=rank<2?32:0, view=`viewBox="0 ${top} 200 ${212-top}" aria-hidden="true"`;   // no crown: trim the space above the shield
+  const stage=Math.ceil(4*done/total), cut=[212,212,97.5,rank<2?64:53,top][stage];       // color the shield from here down
+  const layers=[ stage<4?`<svg class="off" ${view}>${badgeArt(rank,motif)}${ribbonArt(rank)}</svg>`:"",
+    stage>1?`<svg ${view} style="clip-path:inset(${100*(cut-top)/(212-top)}% 0 0 0)">${badgeArt(rank,motif)}</svg>`:"",
+    stage?`<svg ${view}>${ribbonArt(rank)}</svg>`:"" ];
+  return `<span class="emblem" style="width:${size}px;height:${size*(212-top)/200}px" role="img" aria-label="${RANKS[rank]} badge, ${done===total?"earned":`${done} of ${total} filled in`}">${layers.join("")}</span>`;
+}
+
+/* ---- answer rows: one path through every box, left to right ----
+   row holds an .eqn with number boxes (input.box) and symbol boxes (button.box).
+   The current box is highlighted. Tab, Enter, or choosing a symbol moves to the next box on the right.
+   Symbols can be clicked or typed: < or >, then = to make it ≤ or ≥. */
+function answerBoxes(row,onChange){
+  const all=[...row.querySelectorAll(".box")], isSym=b=>b.matches("button"), val=new Map(all.filter(isSym).map(b=>[b,""]));
+  const btns=el(`<div class="syms" role="group" aria-label="Choose a symbol"></div>`); let cur=0;
+  const mark=i=>{ cur=i; all.forEach((b,j)=>b.classList.toggle("live",j===i)); };
+  const go=i=>{ mark(i); all[i].focus({preventScroll:true}); if(!isSym(all[i])) all[i].select(); };
+  const empty=b=>isSym(b)?!val.get(b):!b.value.trim();
+  function put(i,s){
+    const b=all[i], n=[...val.keys()].indexOf(b)+1; val.set(b,s); b.textContent=s;
+    b.setAttribute("aria-label",`Symbol ${n}: ${s?WORD[s]:"empty"}. Type a symbol or use the symbol buttons.`);
+  }
+  /* fill the current symbol box, or the next one if a number box is current, then move right */
+  function choose(s){
+    let i=cur;
+    if(!isSym(all[i])){ i=all.findIndex((b,j)=>j>cur&&isSym(b)); if(i<0) i=all.findIndex(b=>isSym(b)&&empty(b)); if(i<0) i=all.findLastIndex(isSym); }
+    put(i,s); onChange(); if(i+1<all.length) go(i+1);
+  }
+  all.forEach((b,i)=>{
+    if(isSym(b)){ put(i,""); b.addEventListener("click",()=>go(i)); } else b.addEventListener("input",onChange);
+    b.addEventListener("focus",()=>mark(i));
+    b.addEventListener("keydown",e=>{
+      const stop=()=>{ e.preventDefault(); e.stopPropagation(); };
+      if(e.key==="Tab"){ const j=i+(e.shiftKey?-1:1); if(all[j]){ stop(); go(j); } return; }
+      if(e.key==="Enter"){ const j=i+1<all.length?i+1:all.findIndex(empty); if(j>=0){ stop(); go(j); } return; }      // last box, all filled: check the answer
+      if("<>≤≥".includes(e.key)){ stop(); choose(e.key); return; }
+      if(e.key==="="){                                                       // < then = makes ≤
+        const t=isSym(b)&&val.get(b)?i:i-1, v=all[t]&&val.get(all[t]), up={"<":"≤",">":"≥"}[v];
+        if(up&&(t===i||empty(b))){ put(t,up); onChange(); if(t===i&&i+1<all.length) go(i+1); } stop(); return;
+      }
+      if(isSym(b)&&(e.key==="Backspace"||e.key==="Delete")){ stop(); put(i,""); onChange(); }
+    });
+  });
+  if(val.size){
+    ["<",">","≤","≥"].forEach(s=>{ const b=el(`<button type="button" class="sym" tabindex="-1" aria-label="${WORD[s]}">${esc(s)}</button>`); b.onclick=()=>choose(s); btns.append(b); });
+    row.append(btns);
+  }
+  mark(0);
+  return { syms:()=>[...val.values()], start:()=>go(0), lock:()=>{ [...all,...btns.children].forEach(b=>b.disabled=true); all.forEach(b=>b.classList.remove("live")); } };
+}
+/* ---- one symbol box filled by buttons (Step 1 of the walkthrough) ---- */
+function symbolPicker(symbols,onChange){
+  const box = el(`<span class="box" role="img" aria-label="Symbol: empty"></span>`);
+  const btns = el(`<div class="syms" role="group" aria-label="Choose a symbol"></div>`);
+  let v="";
+  symbols.forEach(s=>{
+    const b=el(`<button type="button" class="sym" aria-pressed="false" aria-label="${WORD[s]}">${esc(s)}</button>`);
+    b.onclick=()=>{ v=s; box.textContent=s; box.setAttribute("aria-label","Symbol: "+WORD[s]);
+      [...btns.children].forEach(c=>c.setAttribute("aria-pressed",c===b)); if(onChange) onChange(s); };
+    btns.append(b);
+  });
+  return {box,btns,get:()=>v,lock:()=>[...btns.children].forEach(b=>b.disabled=true)};
+}
+
+/* =================================================================
+   INTERACTIVE NUMBER LINE
+   Students choose an open or closed circle, then click the line to
+   place it. Each boundary point splits the line into intervals, and
+   each interval is a button that shades when clicked.
+     max        most boundary points allowed
+     snap       fixed positions (0–1) for the points, or null for free
+     whole      with no points, the whole line is one interval
+     showValue  show a box under each point for its value
+     clickable  students can click intervals to shade
+     onPlace    called after a circle is placed or changed
+   ================================================================= */
+function numberLine({max=1,snap=null,whole=false,small=false,showValue=true,clickable=true,onPlace=null,onTip=null,onChange=null}){
+  const root = el(`<div class="nl ${showValue?"":"noval"} ${max>2||small?"many":""}"><div class="track">
+    <div class="base"></div><div class="head l"></div><div class="head r"></div></div></div>`);
+  const track = root.querySelector(".track");
+  const palette = el(`<div class="palette" role="group" aria-label="Choose a boundary point">
+    <button type="button" class="pal" data-t="open" aria-pressed="false"><span class="circ"></span>Exclude boundary</button>
+    <button type="button" class="pal" data-t="closed" aria-pressed="false"><span class="circ closed"></span>Include boundary</button></div>`);
+  let pts=[], shaded=[false], armed=null, locked=false;
+  const edge0 = max>2?.1:.14, clamp = p => Math.min(1-edge0,Math.max(edge0,p));
+  const gap = () => Math.min(.36,(max>2&&track.clientWidth<480?62:90)/(track.clientWidth||500));     // room for each value box
+  function spot(pos){                                               // where a new point goes
+    if(snap) return snap.filter(q=>!pts.some(p=>p.pos===q)).reduce((a,b)=>Math.abs(b-pos)<Math.abs(a-pos)?b:a);
+    pos=clamp(pos);
+    return pos;
+  }
+  /* slide points apart so their value boxes fit */
+  function spread(){
+    const g=gap();
+    for(let i=1;i<pts.length;i++) pts[i].pos=Math.max(pts[i].pos,pts[i-1].pos+g);
+    for(let i=pts.length-1;i>=0;i--) pts[i].pos=Math.min(pts[i].pos,i===pts.length-1?1-edge0:pts[i+1].pos-g);
+  }
+  const tip = k => onTip && onTip(k);
+  const changed = () => onChange && onChange();
+
+  function setArmed(t){
+    armed=t; track.classList.toggle("armed",!!t);
+    palette.querySelectorAll(".pal").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===t));
+    if(t) tip("armed");
+  }
+  function status(){
+    if(!pts.length) return tip(shaded[0]?"done":"empty");
+    if(showValue && pts.some(p=>!p.value.trim())) return tip("value");
+    tip(shaded.some(Boolean)?"done":"shade");
+  }
+  function place(type,pos,focus=true){
+    if(locked) return; let placed;
+    if(pts.length>=max){                                   // swap the nearest point, keep its value and shading
+      const near = pts.reduce((a,b)=>Math.abs(b.pos-pos)<Math.abs(a.pos-pos)?b:a);
+      near.type=type; placed=near; if(max===1&&!snap) near.pos=clamp(pos);
+    } else {
+      const p={type,pos:spot(pos),value:""}; placed=p; pts.push(p); pts.sort((a,b)=>a.pos-b.pos); if(!snap) spread();
+      const i=pts.indexOf(p); shaded.splice(i,0,shaded[i]);
+    }
+    setArmed(null); render(); status(); changed();
+    if(focus){ const e=[...root.querySelectorAll(".val input")].find(i=>!i.value); if(e) focusOn(e); }
+    if(onPlace) onPlace(type,()=>remove(placed));
+  }
+  function remove(p){
+    const i=pts.indexOf(p); if(i<0) return;
+    pts.splice(i,1); shaded.splice(i,1); if(!pts.length) shaded=[false];
+    render(); status(); changed();
+  }
+  function layout(){
+    const edge=[0,...pts.map(p=>p.pos),1];
+    root.querySelectorAll(".seg").forEach((s,i)=>{ s.style.left=edge[i]*100+"%"; s.style.width=(edge[i+1]-edge[i])*100+"%"; });
+    root.querySelectorAll(".dot").forEach((d,i)=>d.style.left=pts[i].pos*100+"%");
+    root.querySelectorAll(".val").forEach((d,i)=>d.style.left=pts[i].pos*100+"%");
+  }
+  function segLabel(i){
+    if(!pts.length) return "The whole number line";
+    const nm = p => p && p.value.trim() ? p.value.trim() : "the boundary point";
+    if(i===0) return `Interval left of ${nm(pts[0])}`;
+    if(i===pts.length) return `Interval right of ${nm(pts[i-1])}`;
+    return `Interval between ${nm(pts[i-1])} and ${nm(pts[i])}`;
+  }
+  function render(){
+    root.querySelectorAll(".seg,.dot,.val").forEach(n=>n.remove());
+    if(pts.length||whole) for(let i=0;i<=pts.length;i++){
+      const s=el(`<button type="button" class="seg" aria-pressed="${shaded[i]}"><span class="bar"></span></button>`);
+      s.setAttribute("aria-label",segLabel(i));
+      if(i===0){ s.classList.add("first"); s.append(el(`<span class="head l"></span>`)); }
+      if(i===pts.length){ s.classList.add("last"); s.append(el(`<span class="head r"></span>`)); }
+      s.disabled=!clickable||locked;
+      s.onclick=()=>{ shaded[i]=!shaded[i]; s.setAttribute("aria-pressed",shaded[i]); status(); changed(); };
+      track.append(s);
+    }
+    pts.forEach(p=>{
+      const d=el(`<button type="button" class="dot"><span class="circ ${p.type==="closed"?"closed":""}"></span></button>`);
+      d.setAttribute("aria-label",`${p.type==="closed"?"Closed":"Open"} circle. Arrow keys move it. Enter switches open and closed. Delete removes it.`);
+      d.disabled=locked||!!snap;
+      d.onpointerdown=e=>{ if(e.button||d.disabled) return; e.preventDefault(); d.focus({preventScroll:true}); d.setPointerCapture(e.pointerId);
+        let off=false;
+        d.onpointermove=v=>{
+          const r=track.getBoundingClientRect(), i=pts.indexOf(p);
+          const lo=i?pts[i-1].pos+gap():0, hi=i<pts.length-1?pts[i+1].pos-gap():1;
+          p.pos=Math.min(hi,Math.max(lo,clamp((v.clientX-r.left)/r.width))); layout();
+          off=v.clientY<r.top-60||v.clientY>r.bottom+110; d.style.opacity=off?.3:1;
+        };
+        d.onpointerup=d.onpointercancel=v=>{ d.onpointermove=d.onpointerup=d.onpointercancel=null; if(off&&v.type==="pointerup") remove(p); d.style.opacity=1; };
+      };
+      d.onkeydown=e=>{
+        if(e.key==="ArrowLeft"||e.key==="ArrowRight"){ e.preventDefault(); const i=pts.indexOf(p), q=clamp(p.pos+(e.key==="ArrowLeft"?-.03:.03));
+          if((!i||q-pts[i-1].pos>=gap())&&(i===pts.length-1||pts[i+1].pos-q>=gap())) p.pos=q; layout(); }
+        if(e.key==="Enter"){ e.preventDefault(); e.stopPropagation(); const i=pts.indexOf(p); p.type=p.type==="open"?"closed":"open"; render(); changed(); root.querySelectorAll(".dot")[i].focus(); }
+        if(e.key==="Delete"||e.key==="Backspace"){ e.preventDefault(); remove(p); }
+      };
+      track.append(d);
+      if(showValue){
+        const v=el(`<div class="val"><input class="box" type="text" autocomplete="off" aria-label="Value of the boundary point"></div>`);
+        const inp=v.firstChild; inp.value=p.value; inp.disabled=locked;
+        inp.oninput=()=>{ p.value=inp.value; root.querySelectorAll(".seg").forEach((s,i)=>s.setAttribute("aria-label",segLabel(i))); status(); changed(); };
+        inp.onkeydown=e=>{ if(e.key!=="Enter") return; const A=[...root.querySelectorAll(".val input")], nx=A[A.indexOf(inp)+1]||A.find(x=>!x.value.trim()&&x!==inp); if(nx){ e.preventDefault(); e.stopPropagation(); nx.focus(); nx.select(); } };
+        root.append(v);
+      }
+    });
+    layout();
+  }
+  /* choose a circle, then click the line */
+  palette.querySelectorAll(".pal").forEach(b=>{
+    const t=b.dataset.t;
+    b.onclick=e=>{
+      if(max===1&&pts.length) return place(t,pts[0].pos,false);     // already placed: switch open and closed
+      if(e.detail===0) return place(t,max>1?(pts.length+1)/(max+1):.5);                          // keyboard: place it in the middle
+      setArmed(armed===t?null:t); if(!armed) status();
+    };
+  });
+  track.addEventListener("click",e=>{
+    if(locked) return;
+    if(armed){ e.stopPropagation(); e.preventDefault(); const r=track.getBoundingClientRect(); place(armed,(e.clientX-r.left)/r.width); }
+    else if(!pts.length&&!whole) tip("need");
+  },true);
+  render();
+  return {
+    el:root, palette,
+    points:()=>pts.map(p=>({...p})), shading:()=>[...shaded],
+    shade:(i,on)=>{ shaded[i]=on; const s=root.querySelectorAll(".seg")[i]; if(s) s.setAttribute("aria-pressed",on); },
+    clear:()=>{ pts=[]; shaded=[false]; setArmed(null); render(); status(); changed(); },
+    plain:()=>{ showValue=false; root.classList.add("noval"); },      // hide the value boxes
+    lock:()=>{ locked=true; setArmed(null); render(); palette.querySelectorAll("button").forEach(b=>b.disabled=true); }
+  };
+}
+/* =================================================================
+   GRAPH of f (blue) and g (red), from x = −8 to 8 and y = −10 to 10.
+   crossings()  mark the points of intersection
+   line(x,old)  dashed vertical line at x, with a dot on each graph
+   band(a,b)    shade a true interval
+   pick(fn)     let students click (or use arrow keys and Enter) to choose an x
+   ================================================================= */
+const GRAPH = {x:8, y:10};
+const gpos = x => 100*(x+GRAPH.x)/(2*GRAPH.x);                  // x as a percent of the width
+function graphView(p){
+  const id="g"+(++artId), W=innerWidth<640?360:680, H=innerWidth<640?380:420, fs=innerWidth<640?12.5:14;
+  const px=x=>(x+GRAPH.x)*W/(2*GRAPH.x), py=y=>(GRAPH.y-y)*H/(2*GRAPH.y), F=x=>leftAt(p,x), G=x=>rightAt(p,x);
+  let grid="", nums="";
+  for(let x=1-GRAPH.x;x<GRAPH.x;x++){ grid+=`<path d="M${px(x)} 0V${H}"/>`; if(x&&x%2===0) nums+=`<text x="${px(x)}" y="${py(0)+fs+3}" text-anchor="middle">${num(x)}</text>`; }
+  for(let y=1-GRAPH.y;y<GRAPH.y;y++){ grid+=`<path d="M0 ${py(y)}H${W}"/>`; if(y&&y%2===0) nums+=`<text x="${px(0)-6}" y="${py(y)+fs*.35}" text-anchor="end">${num(y)}</text>`; }
+  let curve=""; for(let x=-GRAPH.x;x<=GRAPH.x+.001;x+=.1) curve+=`${curve?"L":"M"}${px(x).toFixed(1)} ${py(F(x)).toFixed(1)}`;
+  /* put each label where the two graphs are far apart */
+  const best=(fn,ys)=>{ let b=null; for(let x=-7;x<=7;x+=.25){ const y=fn(x), d=Math.abs(F(x)-G(x)); if(Math.abs(y)>ys||Math.abs(x)<1) continue; if(!b||d>b.d) b={x,y,d}; } return b; };
+  const lab=(b,t,c,up)=>b?`<text x="${px(b.x)+(b.x<0?-1:1)*(c==="cf"?16:0)}" y="${py(b.y)+(up?-12:20)}" text-anchor="middle" class="${c}" style="font-size:${fs+5}px;font-style:italic;paint-order:stroke;stroke:#fff;stroke-width:5px" fill="${c==="cf"?"#1F6299":"#C1121F"}">${t}</text>`:"";
+  const bf=best(F,8.4), bg=best(G,8);
+  const box=el(`<div class="graphbox"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Graph of f, a blue parabola, and g, a red line">
+    <defs><clipPath id="${id}"><rect width="${W}" height="${H}"/></clipPath></defs>
+    <g class="bands"></g><g stroke="#DCE5EE" stroke-width="1">${grid}</g>
+    <g stroke="#1A1F2B" stroke-width="2"><path d="M0 ${py(0)}H${W}M${px(0)} 0V${H}"/></g>
+    <g fill="#3E4A59" style="font-family:var(--math);font-size:${fs}px;paint-order:stroke;stroke:#fff;stroke-width:3px">${nums}<text x="${W-9}" y="${py(0)-8}" font-style="italic" text-anchor="middle">x</text><text x="${px(0)+12}" y="${fs+1}" font-style="italic" text-anchor="middle">y</text></g>
+    <g clip-path="url(#${id})" fill="none" stroke-width="3.5"><path d="M${px(-GRAPH.x)} ${py(G(-GRAPH.x))}L${px(GRAPH.x)} ${py(G(GRAPH.x))}" stroke="#C1121F"/><path d="${curve}" stroke="#2774AE"/></g>
+    <g style="font-family:var(--math);font-weight:700">${lab(bf,"f","cf",false)}${lab(bg,"g","cg",bg&&G(bg.x)>F(bg.x))}</g>
+    <g class="hover"></g><g class="lines"></g><g class="cross"></g></svg></div>`);
+  const svg=box.firstChild, q=c=>svg.querySelector("."+c), ns=(host,h)=>{ const t=document.createElementNS("http://www.w3.org/2000/svg","g"); t.innerHTML=h; host.append(t); return t; };
+  let cur=null, handler=null, key=0;
+  const vline=(x,c,w)=>`<path d="M${px(x)} 0V${H}" stroke="${c}" stroke-width="${w}" stroke-dasharray="8 6"/>`;
+  /* a dot where the line meets a graph, or an arrowhead at the edge if the graph is out of view */
+  const mark=(x,y,c)=>Math.abs(y)<=GRAPH.y?`<circle cx="${px(x)}" cy="${py(y)}" r="6.5" fill="${c}" stroke="#fff" stroke-width="2"/>`
+    :`<path d="M${px(x)} ${y>0?3:H-3}l-8 ${y>0?13:-13}h16z" fill="${c}" stroke="#fff" stroke-width="1.5"/>`;
+  const api={ el:box, svg,
+    crossings(){ q("cross").innerHTML=p.ks.map(k=>`<circle cx="${px(k)}" cy="${py(F(k))}" r="7" fill="#FFD100" stroke="#003B5C" stroke-width="2.5"/>`).join(""); },
+    line(x,old){ if(cur&&!old) cur.setAttribute("opacity",".45"); cur=ns(q("lines"),vline(x,"#003B5C",2.5)+mark(x,G(x),"#C1121F")+mark(x,F(x),"#2774AE")); },
+    band(a,b){ ns(q("bands"),`<rect x="${px(Math.max(-GRAPH.x,a))}" width="${px(Math.min(GRAPH.x,b))-px(Math.max(-GRAPH.x,a))}" height="${H}" fill="#2774AE" opacity=".14"/>`); },
+    pick(fn){ handler=fn; svg.classList.toggle("live",!!fn); if(!fn) q("hover").innerHTML="";
+      if(fn){ svg.setAttribute("tabindex","0"); svg.setAttribute("role","application"); svg.setAttribute("aria-label","Graph of f, a blue parabola, and g, a red line. Use the left and right arrow keys to choose an x-value, then press Enter."); }
+      else svg.removeAttribute("tabindex"); }
+  };
+  const hover=x=>q("hover").innerHTML=handler?vline(x,"#8FA9BF",2):"", at=e=>{ const b=svg.getBoundingClientRect(); return (e.clientX-b.left)/b.width*2*GRAPH.x-GRAPH.x; };
+  svg.onpointermove=e=>{ if(e.pointerType==="mouse") hover(at(e)); }; svg.onpointerleave=()=>hover&&(q("hover").innerHTML="");
+  svg.onclick=e=>handler&&handler(at(e));
+  svg.onkeydown=e=>{ if(!handler) return;
+    if(e.key==="ArrowLeft"||e.key==="ArrowRight"){ e.preventDefault(); key=Math.max(1-GRAPH.x,Math.min(GRAPH.x-1,key+(e.key==="ArrowLeft"?-1:1))); hover(key); }
+    if(e.key==="Enter"||e.key===" "){ e.preventDefault(); handler(key); } };
+  return api;
+}
+/* picture-only number line for the worked examples: values left to right, and which intervals are shaded */
+function pictureLine(type,values,shaded){
+  const n=shaded.length, w=100/n;
+  return `<div class="nl noval" style="max-width:300px" role="img" aria-label="Number line: ${type} circle at ${values.map(plain).join(" and ")}, shaded ${shaded.map((s,i)=>s?(i===0?"left":i===n-1?"right":"between"):"").filter(Boolean).join(" and ")}"><div class="track">
+    <div class="base"></div><div class="head l"></div><div class="head r"></div>
+    ${shaded.map((s,i)=>s?`<span class="seg ${i===0?"first":i===n-1?"last":""}" aria-pressed="true" style="left:${i*w}%;width:${w}%"><span class="bar"></span>${i===0?`<span class="head l"></span>`:i===n-1?`<span class="head r"></span>`:""}</span>`:"").join("")}
+    ${values.map((v,i)=>`<span class="dot" style="left:${(i+1)*w}%"><span class="circ ${type==="closed"?"closed":""}"></span></span>`).join("")}</div></div>
+    <div class="m" style="position:relative;max-width:300px;height:1.5em;margin-top:-10px">${values.map((v,i)=>`<span style="position:absolute;left:${(i+1)*w}%;transform:translateX(-50%)">${v}</span>`).join("")}</div>`;
+}
+
+/* ---- answer to a linear inequality: x [symbol] [value] ---- */
+function linearAnswer(onChange){
+  const root=el(`<div class="answer"><div class="eqn">${X}<button type="button" class="box"></button><input class="box" type="text" autocomplete="off" aria-label="Value in your inequality"></div></div>`);
+  const val=root.querySelector("input"), flow=answerBoxes(root,onChange), sym=()=>flow.syms()[0];
+  return { el:root, sym, val,
+    missing(){
+      if(!sym()) return "Choose a symbol for your inequality.";
+      if(!val.value.trim()) return "Type a value in your inequality.";
+      if(readNum(val.value)===null) return "Type a number in your inequality, like 4 or −2.";
+      return fracIssue(val.value);
+    },
+    marks:p=>[["Inequality symbol", sym()===solRel(p)],["Value in your inequality", near(readNum(val.value),p.k)]],
+    lock:flow.lock, focus:flow.start };
+}
+/* ---- answer to an absolute value or quadratic inequality: choose a form, then fill it in ---- */
+function absAnswer(onChange,two){
+  const root=el(`<div><div><b>Choose the form of your answer.</b></div><div class="forms" role="group" aria-label="Form of your answer"></div><div class="answer" hidden></div></div>`);
+  const forms=root.children[1], row=root.children[2];
+  const F=[["between",M(`<i>a</i> &lt; ${X} &lt; <i>b</i>`)],["outside",`${M(`${X} &lt; <i>a</i>`)}&nbsp; or &nbsp;${M(`${X} &gt; <i>b</i>`)}`],["point",M(`${X} = <i>a</i>`)],["none","No solution"],["all","All real numbers"]];
+  if(two) F.splice(2,0,["two",`${M(`<i>a</i> &lt; ${X} &lt; <i>b</i>`)}&nbsp; or &nbsp;${M(`<i>c</i> &lt; ${X} &lt; <i>d</i>`)}`]);
+  let kind="", flow=null, inputs=[];
+  const mkInput=()=>{ const i=el(`<input class="box" type="text" autocomplete="off" aria-label="${["First","Second","Third","Fourth"][inputs.length]} value in your answer">`); inputs.push(i); return i; };
+  const mkSym=()=>el(`<button type="button" class="box"></button>`);
+  F.forEach(([k,h])=>{
+    const b=el(`<button type="button" class="form" aria-pressed="false">${h}</button>`);
+    b.onclick=()=>{ if(kind===k) return; kind=k; [...forms.children].forEach(c=>c.setAttribute("aria-pressed",c===b)); build(); onChange(); if(flow) flow.start(); };
+    forms.append(b);
+  });
+  function build(){
+    flow=null; inputs=[]; row.innerHTML=""; row.hidden=kind==="none"||kind==="all"; if(row.hidden) return;
+    const e=el(`<div class="eqn"></div>`), x=()=>el(`<span>${X}</span>`), piece=(...n)=>{ const p=el(`<span class="piece"></span>`); p.append(...n); return p; };
+    if(kind==="between") e.append(piece(mkInput(),mkSym(),x(),mkSym(),mkInput()));
+    if(kind==="two") e.append(piece(mkInput(),mkSym(),x(),mkSym(),mkInput()),el(`<span class="or">or</span>`),piece(mkInput(),mkSym(),x(),mkSym(),mkInput()));
+    if(kind==="outside") e.append(piece(x(),mkSym(),mkInput()),el(`<span class="or">or</span>`),piece(x(),mkSym(),mkInput()));
+    if(kind==="point") e.append(piece(x(),el(`<span>=</span>`),mkInput()));
+    row.append(e); flow=answerBoxes(row,onChange);
+  }
+  const syms=()=>flow?flow.syms():[];
+  const vals=()=>inputs.map(i=>readNum(i.value));
+  /* is x in the student's answer, using values v? */
+  const btw=(v,x,i)=>TEST[syms()[i]](v[i],x)&&TEST[syms()[i+1]](x,v[i+1]);
+  const has=(v,x)=>kind==="two"?btw(v,x,0)||btw(v,x,2) : kind==="between"?TEST[syms()[0]](v[0],x)&&TEST[syms()[1]](x,v[1]) : kind==="outside"?TEST[syms()[0]](x,v[0])||TEST[syms()[1]](x,v[1]) : kind==="point"?near(x,v[0]) : kind==="all";
+  function same(p,v){
+    const e=[...new Set([...v,...p.ks])].sort((a,b)=>a-b), t=e.length?[e[0]-1,...e.flatMap((q,i)=>i<e.length-1?[q,(q+e[i+1])/2]:[q]),e[e.length-1]+1]:[0];
+    return t.every(x=>has(v,x)===isTrue(p,x));
+  }
+  return { el:root, kind:()=>kind, vals,
+    missing(){
+      if(!kind) return "Choose the form of your answer.";
+      if(syms().includes("")) return "Choose a symbol for each box in your answer.";
+      if(inputs.some(i=>!i.value.trim())) return inputs.length>1?"Type both values in your answer.":"Type the value in your answer.";
+      if(vals().includes(null)) return "Type numbers in your answer, like 4 or −2.";
+      return inputs.map(i=>fracIssue(i.value)).find(Boolean);
+    },
+    marks(p){
+      const v=vals();
+      if(p.comp){
+        const form=kind==="two", up=[...v].sort((a,b)=>a-b), out=[["Form of your answer",form]];
+        if(form) out.push(["Values in your answer",up.every((x,i)=>near(x,p.ks[i]))],["Symbols in your answer",same(p,v.map(x=>p.ks[up.indexOf(x)]))]);
+        return out;
+      }
+      const want=p.ks.length===2?p.ks:[p.ks[0],p.ks[0]], two=v.length===2;
+      const valOK = two ? near(Math.min(...v),want[0])&&near(Math.max(...v),want[1]) : v.length ? near(v[0],p.ks[0]) : true;
+      /* one boundary: accept an equal answer written another way, like k ≤ x ≤ k */
+      const form = kind===kindOf(p) || (p.ks.length===1&&kindOf(p)!=="none"&&valOK&&same(p,v));
+      const out=[["Form of your answer",form]];
+      if(form&&v.length) out.push(["Values in your answer",valOK]);
+      if(form&&two) out.push(["Symbols in your answer",same(p,v[0]<=v[1]?want:[want[1],want[0]])]);
+      return out;
+    },
+    lock(){ [...forms.children].forEach(b=>b.disabled=true); if(flow) flow.lock(); },
+    focus:()=>forms.firstChild.focus({preventScroll:true}) };
+}
+
+/* =================================================================
+   BADGE LIST
+   ================================================================= */
+document.getElementById("title").textContent=document.title=ACTIVITY.title;
+document.getElementById("subtitle").textContent=ACTIVITY.subtitle;
+const tabB=document.getElementById("tabBadges"), tabT=document.getElementById("tabTeacher");
+tabB.onclick=()=>showBadges(); tabT.onclick=()=>showTeacher();
+function selectTab(t){
+  tabB.setAttribute("aria-selected",t==="B"); tabT.setAttribute("aria-selected",t==="T");
+  document.getElementById("teacherFlag").hidden=!teacher;
+}
+const doneCount = r => r.earned ? r.plan.length : r.plan.filter(s=>s.done).length;
+
+function showBadges(){
+  selectTab("B"); app.innerHTML=""; fracMode=false;
+  BADGES.forEach((bd,t)=>{
+    const sec=el(`<section class="topic"><h2>${bd.name}</h2><div class="ladder l${bd.levels.length}"></div></section>`), lad=sec.lastChild;
+    bd.levels.forEach((lv,l)=>{
+      const r=rec(t,l), n=doneCount(r), T=r.plan.length, open=isUnlocked(t,l);
+      if(l) lad.append(el(`<span class="next ${rec(t,l-1).earned?"on":""}" aria-hidden="true"></span>`));
+      const b=el(`<button type="button" class="rung ${r.earned?"earned":""}" ${open?"":"disabled"}>${badgePic(l,n,T,bd.levels.length>3?132:170,bd.motif)}
+        <strong>${RANKS[l]}</strong><span>Level ${l+1}: ${lv.title}</span>${M(typeof lv.sample==="function"?lv.sample():esc(lv.sample).replace(/x/g,X).replace("²","<sup>2</sup>"))}
+        <b>${r.earned?"Badge earned. Practice anytime.":open?`${n} of ${T} correct without help`:l?`🔒 Earn ${RANKS[l-1]} to unlock`:`🔒 Earn a ${BADGES.find(x=>x.id===bd.needs).name} badge to unlock`}</b></button>`);
+      if(bd.levels.length>2&&l<2) b.firstChild.style.marginTop=(bd.levels.length>3?21:27)+"px";          // line up with the badges that have crowns
+      b.onclick=()=>showLevel(t,l); lad.append(b);
+    });
+    app.append(sec);
+  });
+}
+
+/* =================================================================
+   BADGE PAGE
+   ================================================================= */
+function showLevel(t,l){
+  selectTab("B");
+  const bd=BADGES[t], lv=bd.levels[l], r=rec(t,l); fracMode=!!lv.frac; const ex=lv.example(); saveP();
+  let lastKey="";
+  app.innerHTML=`<button type="button" class="back">Back to badges</button>
+    <div class="bhead"></div>
+    <details class="example"><summary>Worked example</summary>
+      <div class="ex-prompt">Solve ${M(ex.prompt)}</div>${ex.before||""}
+      <div class="ex-grid"><div class="h">Work</div><div class="h">Commentary</div>
+        ${ex.rows.map(([w,n])=>`<div class="w">${w}</div><div class="n">${n}</div>`).join("")}</div></details>
+    <div class="card" id="card"></div><div id="winBox" aria-live="polite"></div>`;
+  app.querySelector(".back").onclick=showBadges;
+  const card=app.querySelector("#card"), winBox=app.querySelector("#winBox");
+
+  function drawHead(){
+    const n=doneCount(r), T=r.plan.length;
+    app.querySelector(".bhead").innerHTML=`${badgePic(l,n,T,112,bd.motif)}<div><h2>${bd.name}: ${RANKS[l]}</h2>
+      <div>Level ${l+1}: ${lv.title}</div>
+      <div class="count">${r.earned?"Badge earned. Extra problems are for practice.":`${n} of ${T} correct without help`}</div>
+      ${r.earned?"":`<div class="tally">${lv.tally.map(([lab,f])=>{ const all=r.plan.filter(f), d=all.filter(s=>s.done).length;
+        return `<span class="${d===all.length?"full":""}">${lab}: <b>${d} of ${all.length}</b></span>`; }).join("")}</div>`}</div>`;
+  }
+
+  function nextProblem(){
+    winBox.innerHTML="";
+    const open=r.earned?lv.makePlan():r.plan.filter(s=>!s.done), slot=pick(open);
+    let p,k; do{ p=solved(lv.generate(slot)); k=JSON.stringify(p); }while(k===lastKey); lastKey=k;
+    solvePage(p,slot);
+  }
+
+  /* ---------- Page 1: the problem with no guidance ---------- */
+  function solvePage(p,slot){
+    const defs=p.graph?`<div class="defs">${M(`${FX} = ${quadHTML(p.B,p.C)}`)}${M(`${GX} = ${p.E?linHTML(p.D,p.E):linHTML(p.D,1).split(" ")[0]}`)}</div>`:"";
+    card.innerHTML=`<div class="prompt">${p.graph?`<span class="lab">For what values of ${M(X)} is</span>${ineq(p)}<span class="lab">?</span>`:`<span class="lab">Solve and graph:</span>${ineq(p)}`}</div>${defs}${fracMode?`<p class="typefrac">Type a fraction with a slash, like 1/3. Use simplest form.</p>`:""}`;
+    if(p.graph){ const g=graphView(p).el; g.style.marginBottom="18px"; card.append(g); }
+    const ans=p.multi?absAnswer(note,p.comp):linearAnswer(note); card.append(ans.el);
+
+    const tip=el(`<p class="nl-tip" role="status"></p>`);
+    const TIPS={ empty:"Choose an open or closed circle, then click the number line to place it.",
+      armed:"Now click the number line where you want it.",
+      need:"Place a boundary point first. It creates the intervals.",
+      value:"Type the value of your boundary point in the box.",
+      shade:"Click an interval to shade it.", done:"Click an interval again to clear it." };
+    if(p.multi) Object.assign(TIPS,{ empty:"For each boundary point, choose a circle, then click the number line to place it. With no boundary points, the whole line is one interval.",
+      value:"Type the value of each boundary point in its box.", shade:"Place another boundary point, or click an interval to shade it.", done:"Click an interval again to clear it." });
+    const nl=numberLine({max:p.comp?4:p.multi?2:1,whole:!!p.multi,onTip:k=>tip.textContent=TIPS[k],onChange:note});
+    tip.textContent=TIPS.empty;
+    const area=el(`<div class="nl-area"></div>`); area.append(nl.el,nl.palette);
+    const foot=el(`<div class="nl-foot"></div>`), clr=el(`<button type="button" class="link">Clear number line</button>`);
+    clr.onclick=()=>nl.clear(); foot.append(tip,clr);
+    const go=el(`<button type="button" class="btn">Check answer</button>`), fb=el(`<div class="fb" role="status"></div>`);
+    card.append(area,foot,go,fb);
+    function note(){ if(fb) fb.innerHTML=""; }
+    const say=t=>fb.innerHTML=`<b>${t}</b>`;
+    go.onclick=check; if(!p.multi) ans.focus();
+    card.onkeydown=e=>{ if(e.key==="Enter"&&e.target.tagName==="INPUT"){ e.preventDefault(); check(); } };
+
+    function check(){
+      /* unfinished or unreadable work gets a reminder, not a miss */
+      const pts=nl.points(), sh=nl.shading(), miss=ans.missing();
+      if(miss) return say(miss);
+      if(p.multi){
+        const need=new Set(ans.vals()).size;
+        if(pts.length<need) return say(need>1?"Place a circle on the number line for each value in your answer.":"Place an open or closed circle on the number line.");
+      } else if(!pts.length) return say("Place an open or closed circle on the number line.");
+      if(pts.some(q=>!q.value.trim())) return say(`Type the value of ${pts.length>1?"each":"your"} boundary point under the circle.`);
+      const pv=pts.map(q=>readNum(q.value));
+      if(pv.includes(null)) return say("Type a number under the circle, like 4 or −2.");
+      const fi=pts.map(q=>fracIssue(q.value)).find(Boolean); if(fi) return say(fi);
+      if(!sh.some(Boolean) && !(p.multi&&["none","point"].includes(ans.kind()))) return say("Click an interval on the number line to shade it.");
+      const want=truths(p), many=!!p.multi, kd=p.multi&&kindOf(p), bare=!pts.length&&(kd==="none"||kd==="all");   // bare: no circles is a fine graph for these
+      const marks=ans.marks(p);
+      if(pts.length) marks.push([many?"Open or closed circles":"Open or closed circle", pts.every(q=>(q.type==="open")===strict(p.rel))]);
+      marks.push([many?"Boundary points on the number line":"Boundary value on the number line", bare||(pv.length===p.ks.length&&pv.every((x,i)=>near(x,p.ks[i])))]);
+      marks.push([many?"Shaded intervals":"Shaded interval", bare?sh[0]===(kd==="all"):sh.length===want.length&&sh.every((x,i)=>x===want[i])]);
+      card.onkeydown=null; go.remove(); fb.innerHTML=""; clr.remove(); tip.remove(); nl.lock(); ans.lock();
+      if(marks.every(m=>m[1])) right(); else wrong(marks);
+    }
+    function right(){
+      r.misses=0;
+      const was=r.earned; if(!was) slot.done=true;
+      if(!was&&r.plan.every(s=>s.done)) r.earned=true;
+      saveP(); drawHead();
+      const box=el(`<div class="result good fade" role="status"><div class="top">Correct</div>
+        <p>${solution(p)}</p></div>`);
+      const nx=el(`<button type="button" class="btn">Next problem</button>`); nx.onclick=nextProblem;
+      if(r.earned&&!was){
+        nx.textContent="Keep practicing"; nx.className="btn alt";
+        const newTopics=BADGES.filter(b=>b.needs===bd.id&&bd.levels.every((_,q)=>q===l||!rec(t,q).earned)).map(b=>b.name), topicNote=newTopics.length?` ${newTopics.join(" and ")} are unlocked too.`:"";
+        const w=el(`<div class="win">${badgePic(l,1,1,170,bd.motif)}<div><h2>You earned the ${RANKS[l]} badge!</h2>
+          <p>${lv.winText}${l+1<bd.levels.length?` The ${RANKS[l+1]} badge is unlocked.`:""}${topicNote}</p><div class="row"></div></div></div>`);
+        const more=l+1<bd.levels.length, b=el(`<button type="button" class="btn">${more?`Go for ${RANKS[l+1]}`:"See your badges"}</button>`);
+        b.onclick=()=>{ more?showLevel(t,l+1):showBadges(); scrollTo(0,0); };
+        w.querySelector(".row").append(b,nx); card.append(box); winBox.append(w); b.focus(); w.scrollIntoView({block:"nearest"});
+      } else { box.append(nx); card.append(box); nx.focus(); }
+    }
+    function wrong(marks){
+      r.misses=(r.misses||0)+1; saveP();
+      const force=r.misses>=ACTIVITY.missesToWalkthrough;
+      const box=el(`<div class="result bad fade" role="status"><div class="top">Not yet</div>
+        <ul class="marks">${marks.map(([t,ok])=>`<li class="${ok?"y":"x"}"><b>${ok?"✓":"✗"}</b>${t}<span hidden>${ok?" is right":" needs work"}</span></li>`).join("")}</ul>
+        ${force?`<p>That’s ${r.misses} misses in a row, so let’s work through this one together.</p>`:""}<div class="row"></div></div>`);
+      const g=el(`<button type="button" class="btn">Work through it step by step</button>`); g.onclick=()=>walkthrough(p);
+      box.querySelector(".row").append(g);
+      if(!force){ const n=el(`<button type="button" class="btn alt">Try another problem</button>`); n.onclick=nextProblem; box.querySelector(".row").append(n); }
+      card.append(box); g.focus(); box.scrollIntoView({block:"nearest"});
+    }
+  }
+
+  /* ---------- Page 2: interval testing walkthrough ---------- */
+  function walkthrough(p){
+    card.onkeydown=null; winBox.innerHTML="";
+    card.innerHTML=`<div class="prompt"><span class="lab">Work through it:</span>${ineq(p)}</div>${p.graph?`<div class="defs">${M(`${FX} = ${quadHTML(p.B,p.C)}`)}${M(`${GX} = ${p.E?linHTML(p.D,p.E):linHTML(p.D,1).split(" ")[0]}`)}</div>`:""}`;
+    const graph=p.graph&&graphView(p);
+    const ks=p.ks, n=ks.length+1, list=ks.map(k=>M(num(k))).join(ks.length>2?", ":" and ").replace(/, (?!.*, )/,", and "), K=list, step=(title,text)=>{ const s=el(`<section class="step fade"><h3>${title}</h3>${text?`<p>${text}</p>`:""}</section>`); card.append(s); return s; };
+
+    /* typed blanks: each @ in a line is a box. Correct answers turn into plain blue work. */
+    function blank(host,{line,labels,test,hint,answer,ok,cls="q"}){
+      const w=el(`<div class="${cls}"></div>`), ln=el(`<span class="m line"></span>`), boxes=[], vals=[];
+      line.forEach(g=>{
+        const keep=el(`<span style="display:inline-flex;align-items:center"></span>`);
+        g.split("@").forEach((t,i)=>{
+          if(i){ const b=el(`<input class="box" type="text" autocomplete="off">`); b.setAttribute("aria-label",labels[boxes.length]); boxes.push(b); keep.append(b); }
+          if(t) keep.append(el(`<span style="white-space:pre">${t}</span>`));
+        });
+        ln.append(keep);
+      });
+      const btn=el(`<button type="button" class="btn small">Check</button>`), fb=el(`<div class="fb" role="status"></div>`);
+      w.append(ln,btn); host.append(w,fb); let tries=0;
+      const live=()=>boxes.filter(b=>b.isConnected);
+      const freeze=(b,v)=>{ vals[boxes.indexOf(b)]=v; b.replaceWith(el(`<span class="mine">${num(v)}</span>`)); };
+      const finish=()=>{ btn.remove(); fb.innerHTML=""; ok(vals); };
+      const check=()=>{
+        const L=live(), empty=L.find(b=>!b.value.trim());
+        if(empty){ fb.innerHTML=L.length>1?`Fill in ${L.length>2?"every box":"both boxes"}.`:"Type a number first."; empty.focus(); return; }
+        const odd=L.find(b=>readNum(b.value)===null);
+        if(odd){ fb.innerHTML="Type a number, like 4 or −2."; odd.focus(); return; }
+        const fi=L.find(b=>fracIssue(b.value)); if(fi){ fb.innerHTML=fracIssue(fi.value); fi.focus(); return; }
+        const wrong=L.filter(b=>!test(readNum(b.value),boxes.indexOf(b)));
+        L.filter(b=>!wrong.includes(b)).forEach(b=>freeze(b,readNum(b.value)));
+        if(!wrong.length) return finish();
+        tries++; const b=wrong[0]; fb.innerHTML=`<span class="bad">Not yet.</span> ${hint(readNum(b.value),boxes.indexOf(b))}`; b.focus(); b.select();
+        if(tries>=2){ const s=el(`<button type="button" class="link">Show this step</button>`); s.onclick=()=>{ live().forEach(x=>freeze(x,answer(boxes.indexOf(x)))); finish(); }; fb.append(" ",s); }
+      };
+      btn.onclick=check;
+      boxes.forEach(b=>b.onkeydown=e=>{ if(e.key!=="Enter") return; e.preventDefault();
+        const L=live(), nx=L[L.indexOf(b)+1]||L.find(x=>x!==b&&!x.value.trim()); if(nx){ nx.focus(); nx.select(); } else check(); });
+      return {focus:()=>focusOn(live()[0])};
+    }
+    /* True / False buttons */
+    function trueFalse(host,correct,hint,ok,label){
+      const w=el(`<div class="tf" role="group" aria-label="${label}"><button type="button" aria-label="True">T</button><button type="button" aria-label="False">F</button></div>`), fb=el(`<div class="fb" role="status"></div>`);
+      host.append(w,fb);
+      [...w.children].forEach((b,j)=>b.onclick=()=>{
+        if((j===0)!==correct){ fb.innerHTML=`<span class="bad">Not yet.</span> ${hint}`; return; }
+        const c=el(`<span class="chip ${correct?"t":"f"}" role="img" aria-label="${correct?"True":"False"}">${correct?"T":"F"}</span>`);
+        w.replaceWith(c); fb.remove(); ok(c);
+      });
+      return {focus:()=>focusOn(w.firstChild)};
+    }
+
+    /* ----- Step 1: boundary value ----- */
+    const s1=step(`Step 1: Find the boundary value${p.multi?"s":""}`,"The boundary is where the two sides are equal. Choose the symbol that shows that.");
+    if(p.comp) solveCompound(); else {
+    const eqRow=el(`<div class="q"><span class="m"><span>${leftSide(p)}</span></span></div>`), sp=symbolPicker(["<",">","≤","≥","="],s=>{
+      if(s!=="="){ f1.innerHTML=`<span class="bad">Not yet.</span> You’re looking for where the two sides are equal.`; return; }
+      sp.btns.remove(); f1.remove(); eqRow.innerHTML=M(`<span>${leftSide(p)}&nbsp;<span class="mine">=</span>&nbsp;${rightSide(p)}</span>`);
+      s1.querySelector("p").innerHTML=`Changing ${M(esc(p.rel))} to ${M("=")} lets you find the boundary value${p.multi?"s":""}. ${p.graph?"Look for the points where the two graphs cross.":p.clear?"Clear the denominators first.":p.lin?"Get zero on one side, then factor.":p.quad?"Factor to solve the equation.":"Solve the equation."}`;
+      p.graph?readGraph():p.clear?clearFractions():p.lin?getZero():p.quad?solveQuad():p.abs?solveAbs():solveBoundary();
+    });
+    eqRow.firstChild.append(sp.box,el(`<span>${rightSide(p)}</span>`)); eqRow.append(sp.btns);
+    const f1=el(`<div class="fb" role="status"></div>`); s1.append(eqRow,f1); if(graph) s1.append(graph.el);
+    sp.btns.firstChild.focus({preventScroll:true}); s1.scrollIntoView({block:"nearest"});
+    }
+
+    const work=(h,title,text,left,right,extra)=>h.append(el(`<div class="fade"><p style="margin-top:4px"><b>${title}</b> ${text}</p>
+        <div class="m work" style="white-space:normal"><span class="m">${left} <span class="mine">${extra}</span></span> <span class="m">= ${right} <span class="mine">${extra}</span></span></div></div>`));
+    /* solve mx + b = c: undo the constant, then divide. The last answer goes in the x box, q. */
+    function undoB(h,L,c,q){
+      const m=L.m, ax=c-L.b, op=L.b>0?"−":"+", ab=Math.abs(L.b);
+      work(h,`Undo the ${L.b<0?"−":L.form==="mxb"?"+":""}${ab}.`,`${L.b>0?`Subtract ${ab} from`:`Add ${ab} to`} both sides.`,side(L),num(c),`${op} ${ab}`);
+      if(m===1){ h.append(el(`<div class="fade"><p style="margin-top:8px">What is ${M(`${num(c)} ${op} ${ab}`)}? Type it in the ${M(X)} box below.</p></div>`)); q.focus(); return; }
+      blank(h,{line:[`${num(m)}${X} = @`],labels:[`Value of ${numText(m)}x`],answer:()=>ax,test:v=>near(v,ax),
+        hint:()=>`Find ${M(`${num(c)} ${op} ${ab}`)}.`,
+        ok:()=>{ h.append(el(`<div class="fade"><p style="margin-top:8px"><b>Undo the ${num(m)}.</b> Divide both sides by ${num(m)}. What is ${M(`${num(ax)} ÷ ${m<0?`(${num(m)})`:m}`)}?${near(ax/m,Math.round(ax/m))?"":" Write it as a fraction in simplest form."} Type it in the ${M(X)} box below.</p></div>`)); q.focus(); }}).focus();
+    }
+    /* a "Help me" link that opens a guided box above it */
+    function helpLink(host,box,text,open){
+      const b=el(`<button type="button" class="link">${text}</button>`); host.append(b);
+      b.onclick=()=>{ b.remove(); const h=el(`<div class="help fade"></div>`); box.append(h); open(h); };
+      return b;
+    }
+
+    /* ----- Step 1 for quadratics: factor, then find where each factor is zero ----- */
+    let Q=[];                                            // the factors x + Q[0] and x + Q[1], in the order the student typed them
+    function readFactor(raw){
+      const t=String(raw).replace(/[−–—]/g,"-").replace(/\s+/g,"").replace(/X/g,"x").replace(/^\((.*)\)$/,"$1");
+      if(!t) return {empty:true};
+      let m=t.match(/^x([+-]\d+)$/)||t.match(/^([+-]?\d+)\+x$/); if(m) return {q:+m[1]};
+      return {msg:"Type each factor starting with x, like x + 3 or x − 5."};
+    }
+    /* fractions: multiply every term by the least common denominator, then solve */
+    let W=p;                                             // the inequality to test: the cleared form once the fractions are gone
+    function clearFractions(){
+      const {N,M:m,B,C,dens}=p.clear, L=p.L, T={m,b:B,form:L.form}, mxb=L.form==="mxb";
+      s1.append(el(`<p class="fade" style="margin-top:12px"><b>Clear the denominators.</b> What is the smallest number you can multiply every term by to clear all of the denominators?</p>`));
+      const main=el(`<div></div>`); s1.append(main);
+      blank(main,{line:["Multiply by @"],labels:["Number to multiply by"],answer:()=>N,test:v=>near(v,N),
+        hint:v=>{ const d=dens.find(q=>q>1&&(v<=0||v%q)); return v<=0?"Choose a positive number.":d?`${M(num(v))} doesn’t clear the denominator ${M(d)}. Find a number that ${[...new Set(dens.filter(q=>q>1))].join(", ").replace(/, (\d+)$/," and $1")} divide${new Set(dens.filter(q=>q>1)).size>1?"":"s"} into evenly.`
+          :`${M(num(v))} clears every denominator, but a smaller number works too.`; },
+        ok:()=>{
+          const t1=`${N} · ${num(L.m).replace(/^−(.*)$/,"(−$1)")}${X}`, t2=v=>`${N} · ${v<0?`(${num(v)})`:num(v)}`;
+          s1.append(el(`<div class="fade"><div class="m work" style="white-space:normal">${mxb?`${t1} + ${t2(L.b)}`:`${t2(L.b)} + ${t1}`} = ${t2(p.R.b)}</div><p>Multiply each term. If a number is negative, type the − in its box.</p></div>`));
+          const eq=el(`<div></div>`), want=mxb?[m,B,C]:[B,m,C], from=mxb?[L.m,L.b,p.R.b]:[L.b,L.m,p.R.b]; s1.append(eq);
+          blank(eq,{line:[mxb?`@${X} + @ = @`:`@ + @${X} = @`],labels:mxb?["Cleared coefficient of x","Cleared constant","Cleared right side"]:["Cleared constant","Cleared coefficient of x","Cleared right side"],
+            answer:i=>want[i],test:(v,i)=>near(v,want[i]),hint:(v,i)=>`Find ${M(t2(from[i]))}.`,
+            ok:()=>{
+              eq.innerHTML=`<div class="q">${M(`<span><span class="mine">${side(T)}</span> = <span class="mine">${num(C)}</span></span>`)}</div>`;
+              W=solved({L:T,R:{m:0,b:C},rel:p.rel});
+              s1.append(el(`<p class="fade" style="margin-top:12px"><b>Now solve.</b></p>`));
+              const box=el(`<div></div>`); s1.append(box);
+              const q=blank(s1,{line:[`${X} = @`],labels:["Boundary value"],answer:()=>p.k,test:v=>near(v,p.k),
+                hint:v=>`Check it: ${M(`${subst(T,num(v))} = ${num(valAt(T,v))}`)}, not ${M(num(C))}.`,
+                ok:()=>{ link.remove(); s1.append(el(`<p>The boundary value is <b>${list}</b>.</p>`)); placeBoundary(); }});
+              const link=helpLink(s1,box,"Help me solve it",h=>undoB(h,T,C,q)); q.focus();
+            }}).focus();
+        }}).focus();
+    }
+
+    /* quadratic = linear: get zero on one side first */
+    function getZero(){
+      const {B,C,D,E}=p.lin, sq=`${X}<sup>2</sup>`;
+      s1.append(el(`<p class="fade" style="margin-top:12px"><b>Get zero on one side.</b> If a number is negative, type the − in its box.</p>`));
+      const box=el(`<div></div>`), main=el(`<div></div>`); s1.append(box,main);
+      const done=()=>{ link.remove(); main.innerHTML=`<div class="q">${M(`<span><span class="mine">${quadHTML(p.bq,p.cq)}</span> = 0</span>`)}</div>`; s1.append(el(`<p class="fade" style="margin-top:12px"><b>Now factor.</b></p>`)); solveQuad(); };
+      const q=blank(main,{line:[`${sq} + @${X} + @ = 0`],labels:["Coefficient of x","Constant"],answer:i=>i?p.cq:p.bq,test:(v,i)=>near(v,i?p.cq:p.bq),
+        hint:(v,i)=>i?`${E>0?`Subtract ${E} from`:`Add ${-E} to`} both sides, then combine the numbers.`:`${D>0?`Subtract ${M(linTerm(D))} from`:`Add ${M(linTerm(D))} to`} both sides, then combine the ${M(X)} terms.`,ok:done});
+      const link=helpLink(s1,box,"Help me get zero on one side",h=>{
+        const op=D>0?"−":"+", op2=E>0?"−":"+", e=Math.abs(E);
+        const tidy=(b,c,right)=>{ [...h.querySelectorAll(".q")].pop().innerHTML=M(`<span class="mine">${quadHTML(b,c)}</span>&nbsp;= ${right}`); };   // rewrite + −2x as − 2x
+        work(h,`Move the ${linHTML(D,1).split(" ")[0]}.`,`${D>0?`Subtract ${M(linTerm(D))} from`:`Add ${M(linTerm(D))} to`} both sides.`,quadHTML(B,C),linHTML(D,E),`${op} ${linTerm(D)}`);
+        blank(h,{line:[`${sq} + @${X}${C?` ${signed(C)}`:""} = ${num(E)}`],labels:["Combined coefficient of x"],answer:()=>p.bq,test:v=>near(v,p.bq),
+          hint:()=>`Combine the ${M(X)} terms on the left: ${M(`${B?linHTML(B,1).split(" ")[0]:"0"} ${op} ${linTerm(D)}`)}. If the result is negative, type the − in the box.`,
+          ok:()=>{
+            tidy(p.bq,C,num(E));
+            work(h,`Move the ${num(E)}.`,`${E>0?`Subtract ${e} from`:`Add ${e} to`} both sides.`,quadHTML(p.bq,C),num(E),`${op2} ${e}`);
+            blank(h,{line:[`${sq}${p.bq?` ${signed(p.bq,X)}`:""} + @ = 0`],labels:["Combined constant"],answer:()=>p.cq,test:v=>near(v,p.cq),
+              hint:()=>`Combine the numbers on the left: ${M(`${num(C)} ${op2} ${e}`)}. If the result is negative, type the − in the box.`,ok:()=>{ tidy(p.bq,p.cq,"0"); done(); }}).focus();
+          }}).focus();
+      });
+      q.focus();
+    }
+    function solveQuad(){
+      const b=p.bq, c=p.cq, w=el(`<div class="q"></div>`), F=["First","Second"].map(n=>el(`<input class="box factor" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${n} factor">`));
+      const ln=el(`<span class="m"></span>`), keep=el(`<span style="display:inline-flex;align-items:center;gap:3px"></span>`);
+      keep.append("(",F[0],")(",F[1],")",el(`<span style="white-space:pre"> = 0</span>`)); ln.append(keep);
+      const btn=el(`<button type="button" class="btn small">Check</button>`), fb=el(`<div class="fb" role="status"></div>`), box=el(`<div></div>`);
+      w.append(ln,btn); s1.append(w,fb,box); let tries=0, foil=null, marks=null;
+      const read=()=>F.map(i=>readFactor(i.value));
+      const link=helpLink(s1,box,"Help me factor",h=>{
+        h.innerHTML=`<p>${c<0?"The last term is negative, so one factor has a + and the other has a −.":`The last term is positive, so both factors have the same sign. The middle term is ${b<0?"negative, so both have a −":"positive, so both have a +"}.`} Look for two numbers that multiply to ${M(`<b>${num(c)}</b>`)} and add to ${M(`<b>${num(b)}</b>`)}.${b?"":` There’s no ${M(X)} term, so the outer and inner products must add up to 0.`}</p>
+          <div class="foil"><h4>Multiply your factors</h4><div class="fcols">${[["F","First","#005587"],["O","Outer","#8A6400"],["I","Inner","#2774AE"],["L","Last","#1E7B45"]].map(([L,n,k])=>`<div class="fcol" style="--c:${k}"><div class="L">${L}</div><div class="w">${n}</div><span class="m"></span><span class="m"></span></div>`).join("")}</div>
+          <div class="sum"><b>F + O + I + L:</b><span></span><b>Your product:</b><span></span><b>Quadratic:</b><span>${M(quadHTML(b,c))}</span></div></div>`;
+        foil=h.querySelector(".foil"); drawFoil(); F[0].focus();
+      });
+      /* the FOIL guide from Factoring Challenge: updates as students type, marks each term after a check */
+      function drawFoil(){
+        if(!foil) return;
+        const f=read(), ms=foil.querySelectorAll(".fcol .m"), out=foil.querySelectorAll(".sum>span");
+        if(f.some(x=>x.q===undefined)){ ms.forEach(m=>m.innerHTML=""); out[0].textContent=f.map(x=>x.msg).find(Boolean)||"Type both factors to see them multiplied."; out[1].textContent="—"; return; }
+        const [u,v]=f.map(x=>x.q), par=n=>n<0?`(${num(n)})`:num(n), one=n=>Math.abs(n)===1?(n<0?"−":""):num(n);
+        [[`${X} · ${X}`,`${X}<sup>2</sup>`],[`${X} · ${par(v)}`,`${one(v)}${X}`],[`${par(u)} · ${X}`,`${one(u)}${X}`],[`${par(u)} · ${par(v)}`,num(u*v)]].forEach(([a,z],i)=>{ ms[2*i].innerHTML=a; ms[2*i+1].innerHTML="= "+z; });
+        out[0].innerHTML=M(`${X}<sup>2</sup> ${signed(v,X)} ${signed(u,X)} ${signed(u*v)}`);
+        const t=(h,i)=>`<span class="t ${marks?marks[i]?"ok":"no":""}">${h}</span>`;
+        out[1].innerHTML=M(`${t(`${X}<sup>2</sup>`,0)} ${t(u+v?signed(u+v,X):`+ 0${X}`,1)} ${t(signed(u*v),2)}`);
+      }
+      const accept=(u,v)=>{
+        Q=[u,v]; btn.remove(); link.remove(); fb.innerHTML=""; w.innerHTML=M(`<span><span class="mine">(${factorHTML(u)})(${factorHTML(v)})</span> = 0</span>`);
+        const h=box.querySelector(".help"); if(h){ F[0].value=factorHTML(u).replace(/<[^>]*>/g,""); F[1].value=factorHTML(v).replace(/<[^>]*>/g,""); marks=[1,1,1]; drawFoil(); }
+        findZeros();
+      };
+      const check=()=>{
+        const f=read();
+        const gap=f.findIndex(x=>x.empty); if(gap>=0){ fb.innerHTML="Type both factors."; F[gap].focus(); return; }
+        const odd=f.findIndex(x=>x.msg); if(odd>=0){ fb.innerHTML=f[odd].msg; F[odd].focus(); return; }
+        const [u,v]=f.map(x=>x.q), S=u+v, P=u*v;
+        if(S===b&&P===c) return accept(u,v);
+        tries++; marks=[1,S===b,P===c]; drawFoil();
+        const tip = P===-c ? `Your last terms multiply to ${M(num(P))}, but the last term is ${M(num(c))}. ${c<0?"It’s negative, so the signs must be different: one factor gets +, the other gets −.":"It’s positive, so both factors need the same sign."}`
+          : P!==c ? `Your last terms multiply to ${M(num(P))}. Find two numbers that multiply to ${M(num(c))}.`
+          : S===-b ? "Your numbers multiply correctly, but their signs are flipped. Change the sign in each factor."
+          : `Your numbers multiply to ${M(num(c))}, but they also need to add to ${M(num(b))}. Yours add to ${M(num(S))}.`;
+        fb.innerHTML=`<span class="bad">Not yet.</span> ${tip}`;
+        if(tries>=2){ const k=el(`<button type="button" class="link">Show this step</button>`); k.onclick=()=>accept(-p.ks[p.ks.length-1],-p.ks[0]); fb.append(" ",k); }
+      };
+      btn.onclick=check;
+      F.forEach((i,j)=>{ i.oninput=()=>{ marks=null; fb.innerHTML=""; drawFoil(); };
+        i.onkeydown=e=>{ if(e.key!=="Enter") return; e.preventDefault(); const nx=!j?F[1]:F[0].value.trim()?null:F[0]; if(nx){ nx.focus(); nx.select(); } else check(); }; });
+      focusOn(F[0]);
+
+      function findZeros(){
+        s1.append(el(`<p class="fade" style="margin-top:12px"><b>Find the boundaries.</b> A product is zero when one of its factors is zero. What value of ${M(X)} makes ${ks.length>1?"each factor":"the factor"} zero?${ks.length>1?"":" This is a perfect square: both factors are the same, so there is only one boundary."}</p>`));
+        const grid=el(`<div class="split fade"></div>`), cur=[]; s1.append(grid); let left=ks.length;
+        Q.slice(0,left).forEach((q,j)=>{
+          const col=el(`<div><div class="m work">${factorHTML(q)} = 0</div></div>`); grid.append(col);
+          cur[j]=blank(col,{line:[`${X} = @`],labels:[`Boundary value from the ${j?"second":"first"} factor`],answer:()=>-q,test:x=>near(x,-q),
+            hint:x=>`Check it: ${M(`${factorHTML(q,x)} = ${num(x+q)}`)}, not ${M("0")}.`,
+            ok:()=>{ cur[j]=null; if(--left) return cur.find(Boolean).focus();
+              s1.append(el(`<p>The boundary value${ks.length>1?"s are":" is"} <b>${list}</b>.</p>`)); placeBoundary(); }});
+        });
+        cur[0].focus();
+      }
+    }
+    /* + and − buttons: each @ in a line is a box for a sign */
+    function signRow(host,{line,want,hint,ok,label}){
+      const w=el(`<div class="signs fade"></div>`), ln=el(`<span class="m line"></span>`), boxes=[];
+      line.forEach(g=>{ const k=el(`<span style="display:inline-flex;align-items:center"></span>`);
+        g.split("@").forEach((t,i)=>{ if(i){ const b=el(`<span class="box"></span>`); boxes.push(b); k.append(b); } if(t) k.append(el(`<span style="white-space:pre">${t}</span>`)); }); ln.append(k); });
+      const pm=el(`<div class="pm" role="group"><button type="button" aria-label="Positive">+</button><button type="button" aria-label="Negative">−</button></div>`), fb=el(`<div class="fb" role="status"></div>`);
+      w.append(ln,pm,fb); host.append(w); let at=0;
+      const mark=()=>{ boxes.forEach((b,i)=>b.classList.toggle("live",i===at)); pm.setAttribute("aria-label",label(at)); };
+      [...pm.children].forEach((b,j)=>b.onclick=()=>{
+        if((j===0)!==want[at]>0){ fb.innerHTML=`<span class="bad">Not yet.</span> ${hint(at)}`; return; }
+        fb.innerHTML=""; boxes[at].replaceWith(el(`<span class="mine">${j?"−":"+"}</span>`)); at++;
+        if(at<want.length) mark(); else { pm.remove(); fb.remove(); ok(); }
+      });
+      mark();
+      return {focus:()=>focusOn(pm.firstChild)};
+    }
+
+    /* inside = c or inside = −c: write each equation, then solve it */
+      function splitUp(host,c,need,tag,done){
+        const cc=num(c);
+        const grid=el(`<div class="split fade"></div>`), used=[], cur=[], got=[]; host.append(grid);
+        const next=()=>{ const o=cur.find(Boolean); if(o) o.focus(); };
+        for(let j=0;j<need;j++){
+          const col=el(`<div></div>`), nth=tag+(need>1?["First","Second"][j]+" equation: ":""); grid.append(col);
+          cur[j]=blank(col,{line:[`${side(p.I)} = @`],labels:[`${nth}what the inside equals`],
+            test:v=>near(Math.abs(v),c)&&!used.some((u,i)=>i!==j&&near(u,v)),
+            hint:v=>near(Math.abs(v),c)?`You already used ${M(num(v))}. What other number has an absolute value of ${M(cc)}?`:`The inside must have an absolute value of ${M(cc)}.`,
+            answer:()=>used.some(u=>near(u,c))?-c:c,
+            ok:([v])=>{
+              used[j]=v; const k=(v-p.I.b)/p.I.m, box=el(`<div></div>`); col.append(box);
+              const q=blank(col,{line:[`${X} = @`],labels:[`${nth}boundary value`],answer:()=>k,test:x=>near(x,k),
+                hint:x=>`Check it: ${M(`${subst(p.I,num(x))} = ${num(valAt(p.I,x))}`)}, not ${M(num(v))}.`,
+                ok:()=>{ link.remove(); cur[j]=null; got.push(k);
+                  if(got.length<need) return next();
+                  done(); }});
+              const link=helpLink(col,box,"Help me solve it",h=>undoB(h,p.I,v,q));
+              /* finish both insides first, then solve */
+              cur[j]=q; const other=need>1&&used[1-j]===undefined?cur[1-j]:null; (other||cur[0]||q).focus();
+            }});
+        }
+        cur[0].focus();
+      }
+    /* graphs: read the x-value of each point of intersection */
+    function readGraph(){
+      const w=el(`<div class="fade" style="margin-top:12px"><p><b>Find the points of intersection.</b> What is the ${M(X)}-value of each point where the blue graph and the red graph meet?</p></div>`), used=[];
+      graph.el.before(w);
+      blank(w,{line:[`${X} = @<span style="font-family:var(--font);font-size:.8em">&nbsp; and &nbsp;</span>`,`${X} = @`],labels:["First intersection, x-value","Second intersection, x-value"],
+        test:(v,i)=>{ const ok=ks.some(k=>near(k,v))&&!used.some((u,q)=>q!==i&&u!==undefined&&near(u,v)); if(ok) used[i]=v; return ok; },
+        hint:v=>ks.some(k=>near(k,v))?`You already used ${M(num(v))}. Find the other point where the graphs meet.`
+          :`The graphs don’t meet at ${M(`${X} = ${num(v)}`)}. Find a point that is on both graphs, then read its ${M(X)}-value from the horizontal axis.`,
+        answer:i=>used[i]=ks.find(k=>!used.some((u,q)=>q!==i&&u===k)),
+        ok:()=>{ graph.crossings(); w.append(el(`<p>The boundary values are <b>${list}</b>. At these points, ${M(`${FX} = ${GX}`)}.</p>`)); placeBoundary(); }}).focus();
+    }
+    /* lo < |inside| < hi: two equations, then four boundaries */
+    function solveCompound(){
+      const bars=`|${side(p.I)}|`, C=[p.lo,p.hi];
+      s1.querySelector("p").innerHTML=`Change each ${M(esc(p.rel))} to ${M("=")}. That splits the inequality into two equations. What does the absolute value equal in each one?`;
+      const row=el(`<div></div>`), used=[]; s1.append(row);
+      blank(row,{line:[`${bars} = @<span style="font-family:var(--font);font-size:.8em">&nbsp; and &nbsp;</span>`,`${bars} = @`],labels:["First equation: value of the absolute value","Second equation: value of the absolute value"],
+        test:(v,i)=>{ const ok=C.includes(v)&&!used.some((u,q)=>q!==i&&u===v); if(ok) used[i]=v; return ok; },
+        hint:v=>C.includes(v)?`You already used ${M(num(v))}. Use the number on the other side of the inequality.`:`Use the numbers in the original inequality, ${ineq(p)}.`,
+        answer:i=>used[i]=used[1-i]===p.lo||(used[1-i]===undefined&&i)?p.hi:p.lo,
+        ok:()=>part(0)}).focus();
+      s1.scrollIntoView({block:"nearest"});
+      function part(j){
+        const c=C[j], box=el(`<div class="fade" style="margin-top:14px"><p><b>Solve ${M(`${bars} = ${c}`)}.</b> Look inside the bars. Two numbers have an absolute value of ${M(c)}, so write two equations.</p></div>`);
+        s1.append(box);
+        splitUp(box,c,2,`Absolute value ${c}, `,()=>{ if(!j) return part(1); s1.append(el(`<p>The four boundary values are <b>${list}</b>.</p>`)); placeBoundary(); });
+      }
+    }
+
+    /* ----- Step 1 for absolute value: isolate it, look inside, solve each equation ----- */
+    function solveAbs(){
+      const bars=`|${side(p.I)}|`, c=p.c, cc=num(c);
+      if(p.A===1&&!p.D) return lookInside();
+      s1.append(el(`<p class="fade" style="margin-top:12px"><b>Get the absolute value alone.</b></p>`));
+      const box=el(`<div></div>`); s1.append(box);
+      const op=p.D>0?"−":"+", ad=Math.abs(p.D), C1=p.C-p.D;
+      const q=blank(s1,{line:[`${bars} = @`],labels:["Value of the absolute value"],answer:()=>c,test:v=>near(v,c),
+        hint:()=>`Undo the ${p.D>0?"+":"−"}${ad} first. Then undo the ${p.A} that multiplies the absolute value.`,
+        ok:()=>{ link.remove(); lookInside(); }});
+      const link=helpLink(s1,box,"Help me get it alone",h=>{
+        work(h,`Undo the ${p.D>0?"+":"−"}${ad}.`,`${p.D>0?`Subtract ${ad} from`:`Add ${ad} to`} both sides.`,leftSide(p),num(p.C),`${op} ${ad}`);
+        blank(h,{line:[`${p.A}${bars} = @`],labels:[`Value of ${p.A} times the absolute value`],answer:()=>C1,test:v=>near(v,C1),hint:()=>`Find ${M(`${num(p.C)} ${op} ${ad}`)}.`,
+          ok:()=>{ h.append(el(`<div class="fade"><p style="margin-top:8px"><b>Undo the ${p.A}.</b> Divide both sides by ${p.A}. What is ${M(`${num(C1)} ÷ ${p.A}`)}? Type it in the box below.</p></div>`)); q.focus(); }}).focus();
+      });
+      q.focus();
+
+      function lookInside(){
+        const need=c>0?2:c===0?1:0;
+        const w=el(`<div class="fade" style="margin-top:12px"><p><b>Look inside the bars.</b> How many numbers have an absolute value of ${M(cc)}?</p><div class="syms" role="group" aria-label="How many numbers"></div><div class="fb" role="status"></div></div>`);
+        [0,1,2].forEach(v=>{ const b=el(`<button type="button" class="sym">${v}</button>`);
+          b.onclick=()=>{
+            if(v!==need){ w.lastChild.innerHTML=`<span class="bad">Not yet.</span> Absolute value is distance from zero. ${c<0?"Can a distance be negative?":`Which numbers are ${M(cc)} unit${c===1?"":"s"} from zero?`}`; return; }
+            w.innerHTML=c<0?`<p><b>Look inside the bars.</b> No number has an absolute value of ${M(cc)}, because distance from zero is never negative. ${M(`${bars} = ${cc}`)} is never true, so there are <b>no boundary values</b>.</p>`
+              :c===0?`<p><b>Look inside the bars.</b> Only one number has an absolute value of ${M("0")}. What does the inside equal?</p>`
+              :`<p><b>Look inside the bars.</b> Two numbers have an absolute value of ${M(cc)}. The inside can equal either one, so write two equations.</p>`;
+            c<0?placeBoundary():splitUp(s1,c,need,"",()=>{ s1.append(el(`<p>The boundary value${need>1?"s are":" is"} <b>${list}</b>.</p>`)); placeBoundary(); });
+          }; w.children[1].append(b); });
+        s1.append(w); w.children[1].firstChild.focus({preventScroll:true}); w.scrollIntoView({block:"nearest"});
+      }
+    }
+
+    function solveBoundary(){
+      const helpBox=el(`<div></div>`); s1.append(helpBox);
+      const two=p.R.m!==0;
+      const q=blank(s1,{line:[`${X} = @`],labels:["Boundary value"],answer:()=>p.k,test:v=>near(v,p.k),
+        hint:v=>two?`Check it: when ${M(`${X} = ${num(v)}`)}, the left side is ${M(num(valAt(p.L,v)))} and the right side is ${M(num(valAt(p.R,v)))}. They should be equal.`
+          :`Check it: ${M(`${subst(p.L,num(v))} = ${num(valAt(p.L,v))}`)}, not ${M(num(p.R.b))}.`,
+        ok:()=>{ helpBtn.remove(); s1.append(el(`<p>The boundary value is <b>${K}</b>.</p>`)); placeBoundary(); }});
+      const helpBtn=el(`<button type="button" class="link">Help me solve it</button>`); s1.append(helpBtn);
+      helpBtn.onclick=()=>{ helpBtn.remove(); const h=el(`<div class="help fade"></div>`); helpBox.append(h); two?undoX(h):undoB(h,p.L,p.R.b,q); };
+      /* variable on both sides: move the right side's x term */
+      function undoX(h){
+        const c=Math.abs(p.R.m), op=p.R.m>0?"−":"+", term=`${c}${X}`, b=p.L.b;
+        work(h,`Get the ${X} terms on one side.`,`${p.R.m>0?`Subtract ${M(term)} from`:`Add ${M(term)} to`} both sides.`,side(p.L),side(p.R),`${op} ${term}`);
+        blank(h,{line:[`@${X} ${b<0?"−":"+"} ${Math.abs(b)} = ${num(p.R.b)}`],labels:["Combined coefficient of x"],answer:()=>p.m,test:v=>near(v,p.m),
+          hint:()=>`Combine the ${M(X)} terms on the left: ${M(`${num(p.L.m)}${X} ${op} ${term}`)}.`,
+          ok:()=>undoB(h,{m:p.m,b,form:"mxb"},p.R.b,q)}).focus();
+      }
+      q.focus();
+    }
+
+    /* ----- Step 2: open or closed ----- */
+    function placeBoundary(){
+      const many=ks.length>1, inc=!strict(p.rel), V=ks.length&&!p.comp?num(rightAt(W,ks[0])):"", eqs=p.graph?`${M(FX)} and ${M(GX)}`:"the two sides", atB=`At each boundary, ${p.comp?M(`|${side(p.I)}|`):""} equals ${M(p.lo)} or ${M(p.hi)}.`, at=ks.map(k=>M(`${X} = ${num(k)}`)).join(" or ");
+      const s2=step(`Step 2: Place the boundar${p.multi?"ies":"y"}`,!ks.length?"There are no boundary values, so there are no circles to place. The whole number line is one interval."
+        :`${many?"Do":"Does"} ${list} belong in the solution? Choose the circle you need, then click the number line to place it. Type the boundary value under ${many?"each":"the"} circle.`);
+      const f2=el(`<div class="fb" role="status"></div>`);
+      const no=t=>f2.innerHTML=`<span class="bad">Not yet.</span> ${t}`;
+      const nl=numberLine({max:Math.max(1,ks.length),snap:ks.map((k,i)=>graph?gpos(k)/100:(i+1)/n),whole:true,small:!!graph,showValue:ks.length>0,clickable:false,
+        onTip:k=>{ f2.textContent=k==="armed"?"Now click the number line to place it.":k==="value"?"Type the boundary value in the box.":k!=="empty"&&nl.points().length<ks.length?(ks.length>2?"Now place the next boundary.":"Now place the other boundary."):""; },
+        onPlace:(t,undo)=>{ if((t==="closed")!==inc){ undo(); no(p.comp?`${atB} Does ${M(esc(p.rel))} include “equal to”?`:p.lin||p.graph?`When ${at}, ${eqs} are equal. Does ${M(esc(p.rel))} include “equal to”?`:`When ${at}, both sides equal ${M(V)}. Is ${M(`${V} ${esc(p.rel)} ${V}`)} true?`); } }});
+      const done=el(`<button type="button" class="btn">Check boundar${many?"ies":"y"}</button>`);
+      const checkPts=()=>{
+        const q=nl.points(), v=q.map(x=>readNum(x.value));
+        if(!q.length) return f2.textContent="Choose a circle, then click the number line to place it.";
+        if(q.some(x=>!x.value.trim())) return f2.textContent=`Type the boundary value under ${q.length>1?"each":"the"} circle.`;
+        if(v.includes(null)) return f2.textContent="Type a number under the circle, like 4 or −2.";
+        const fi=q.map(x=>fracIssue(x.value)).find(Boolean); if(fi) return f2.textContent=fi;
+        const odd=v.find(x=>!ks.some(k=>near(k,x)));
+        if(odd!==undefined) return no(`${M(num(odd))} isn’t a boundary value. Look back at Step 1.`);
+        if(q.length<ks.length) return f2.textContent=(ks.length>2?`Place a circle for every boundary. You have ${q.length} of ${ks.length}.`:"Place a circle for the other boundary too.");
+        if(v.some((x,i)=>v.indexOf(x)!==i)) return no("You used the same boundary value twice.");
+        if(v.some((x,i)=>!near(x,ks[i]))) return no(`Numbers on a number line go from least to greatest. Which boundary value belongs ${ks.length>2?"farthest left":"on the left"}?`);
+        under.hidden=false; nl.plain(); nl.lock(); nl.palette.remove(); f2.remove(); done.remove();
+        s2.querySelector("p").innerHTML=`${p.comp?`${atB} Because ${M(esc(p.rel))} ${inc?"includes":"does not include"} “equal to,”`:p.lin||p.graph?`When ${at}, ${eqs} are equal. Because ${M(esc(p.rel))} ${inc?"includes":"does not include"} “equal to,”`:`When ${at}, both sides equal ${M(V)}. Because ${M(`${V} ${esc(p.rel)} ${V}`)} is ${inc?"true":"false"},`} ${list} ${many?"are":"is"}${inc?"":" not"} ${many?"solutions":"a solution"}. That’s why the circle${many?"s are":" is"} ${inc?"closed":"open"}.`;
+        ks.forEach((k,i)=>under.append(el(`<div class="m bval" style="left:${graph?gpos(k):100*(i+1)/n}%">${num(k)}</div>`))); testIntervals();
+      };
+      done.onclick=checkPts; nl.el.addEventListener("keydown",e=>{ if(e.key==="Enter"&&e.target.tagName==="INPUT"){ e.preventDefault(); checkPts(); } });
+      nl.palette.style.cssText="grid-template-columns:1fr 1fr;max-width:470px;margin:4px 0 10px";
+      const each=h=>Array.from({length:n},()=>h).join("");
+      const g=el(`<div class="gwrap n${n} ${p.quad?"quad":""} ${fracMode?"fracs":""} ${graph?"graph":""}" style="--n:${n}${graph?`;--cols:${[...ks,GRAPH.x].map((k,i)=>`minmax(0,${k-(i?ks[i-1]:-GRAPH.x)}fr)`).join(" ")}`:""}"><svg class="links" aria-hidden="true"></svg><div class="gn tops">${each(`<div class="slot"></div>`)}</div></div>`);
+      const tops=g.querySelector(".tops"); tops.hidden=true;
+      const under=el(`<div class="gn under">${each(`<div class="pick"></div>`)}</div>`), cols=el(`<div class="gn cols">${each(`<div class="col"></div>`)}</div>`);
+      g.append(nl.el,under,cols); card.append(g); if(graph){ g.prepend(graph.el); under.hidden=true; }
+      if(ks.length){ s2.append(nl.palette); g.append(f2,done); nl.palette.querySelector("button").focus({preventScroll:true}); g.scrollIntoView({block:"nearest"}); }
+      else { nl.lock(); testIntervals(); }
+
+      /* ----- Step 3: test each interval ----- */
+      function testIntervals(){
+        const s3=el(`<section class="step fade"><h3>Step 3: Test a number from ${n>1?"each":"the"} interval</h3>
+          <p>${["Type any number to test the whole number line.","The boundary splits the number line into two intervals. Type any number from each one.","The boundaries split the number line into three intervals. Type any number from each one.","","The boundaries split the number line into five intervals. Type any number from each one."][n-1]}${ks.includes(0)?"":" Zero is an easy one to test."}${fracMode?" Integers keep the work simple.":""}${p.quad?" Use the factored form, so you only need to know whether each factor is positive or negative.":""}</p></section>`);
+        const facts=v=>`(${factorHTML(Q[0],v)})(${factorHTML(Q[1],v)})`;
+        if(p.quad) under.append(el(`<div class="m fact">${facts()} ${esc(p.rel)} 0</div>`));
+        if(p.clear) s3.append(el(`<div class="help"><p>Test in the cleared form: ${ineq(W)}</p>
+          <p style="margin:0"><b>The direction has not changed.</b> You multiplied both sides by ${p.clear.N}, a positive number.</p></div>`));
+        if(p.lin) s3.append(el(`<div class="help"><p>Put the inequality symbol back in the factored form: ${M(`${`(${factorHTML(Q[0])})(${factorHTML(Q[1])})`} <b class="mine">${esc(p.rel)}</b> 0`)}</p>
+          <p style="margin:0"><b>The direction has not changed.</b> You only added or subtracted on both sides of the original inequality, ${ineq(p)}.</p></div>`));
+        g.before(s3); tops.hidden=false;
+        const two=!p.multi&&p.R.m!==0, links=[], cur=[], fin=[];
+        const svg=g.querySelector(".links");
+        /* dashed arrow: from the T or F at the bottom, around the outside, up to the box above the interval */
+        function drawLinks(){
+          const R=g.getBoundingClientRect(); let h="";
+          links.forEach((c,j)=>{ if(!c||!c.isConnected) return;
+            const s=c.getBoundingClientRect(), tEl=tops.children[j].querySelector(".tf,.chip"); if(!tEl) return;
+            const t=tEl.getBoundingClientRect(), d=j?1:-1;
+            if(j&&j<n-1){                                          // middle interval: straight up to the number line
+              const b=under.querySelectorAll(".bval")[j].getBoundingClientRect(), x=b.left-R.left-12, y=s.top+s.height/2-R.top, tr=nl.el.getBoundingClientRect(), e=tr.top+tr.height/2-R.top+12;
+              h+=`<path d="M${s.right-R.left+5} ${y}Q${x} ${y} ${x} ${y-34}V${e+10}"/><path class="tip" d="M${x} ${e}l7 12h-14z"/>`; return;
+            }
+            const x1=(j?s.right:s.left)-R.left+d*5, y1=s.top+s.height/2-R.top, x2=(j?t.right:t.left)-R.left+d*13, y2=t.top+t.height/2-R.top;
+            const e=j?R.width-6:6, c1=Math.min(46,Math.abs(e-x2));
+            h+=`<path d="M${x1} ${y1}Q${e} ${y1} ${e} ${y1-60}V${y2+c1}Q${e} ${y2} ${x2} ${y2}"/><path class="tip" d="M${x2-d*9} ${y2}l${d*12} -7v14z"/>`;
+          });
+          svg.innerHTML=h;
+        }
+        const ticks=[];                                      // dashed lines carried down to the number line
+        const fit=()=>{ g.classList.toggle("stack",n===5||n===3&&g.clientWidth<(graph?600:0)||n===3&&!graph&&g.clientWidth<(p.quad||p.A>1?680:560)); drawLinks(); if(graph) placeTicks(); };
+        const show=j=>{ [...cols.children,...under.querySelectorAll(".pick")].forEach((c,i)=>c.classList.toggle("on",i%n===j)); if(g.classList.contains("stack")) g.scrollIntoView({block:"nearest"}); };
+        fit(); if(window.ResizeObserver) new ResizeObserver(fit).observe(g);
+        const set=(j,o)=>{ cur[j]=o; show(j); o.focus(); drawLinks(); };
+
+        const names=[["whole"],["left","right"],["left","middle","right"],[],["first","second","third","fourth","fifth"]][n-1];
+        /* graphs: students click inside an interval, and a dashed line drops to the number line */
+        const tip=el(`<p class="gtip" role="status">Click the graph inside any interval to draw a vertical line.</p>`), test=[]; let busy=-1;
+        function placeTicks(){ ticks.forEach(([d])=>{ const top=graph.el.offsetTop+graph.el.offsetHeight; d.style.top=top+"px"; d.style.height=nl.el.offsetTop+nl.el.offsetHeight-top+"px"; }); }
+        if(graph){
+          s3.querySelector("p").textContent="The boundaries split the graph and the number line into three intervals. Draw a vertical line in each one to see which function is higher.";
+          graph.el.after(tip);
+          graph.pick(x=>{
+            if(busy>=0){ tip.textContent="Finish this interval first."; return; }
+            if(ks.some(k=>Math.abs(k-x)<.25)){ tip.textContent="That’s on a boundary. Click inside an interval."; return; }
+            const j=ks.filter(k=>x>k).length;
+            if(fin[j]){ tip.textContent="You already tested that interval. Click inside a different one."; return; }
+            const lo=ks[j-1]??-GRAPH.x, hi=ks[j]??GRAPH.x, t=Math.min(hi-1,Math.max(lo+1,Math.round(x)));     // the nearest integer inside the interval
+            busy=j; graph.line(t); const d=el(`<div class="tick" style="left:${gpos(t)}%"></div>`); g.append(d); ticks.push([d]); placeTicks();
+            under.append(el(`<div class="m mine tval" style="left:${gpos(t)}%">${num(t)}</div>`));
+            tip.textContent="Which function is higher at the dashed line?"; test[j](t);
+          });
+        }
+        names.forEach((where,j)=>{
+          const col=cols.children[j], slot=tops.children[j], lo=ks[j-1], hi=ks[j];
+          const want=lo===undefined?`less than ${M(num(hi))}`:hi===undefined?`greater than ${M(num(lo))}`:`between ${M(num(lo))} and ${M(num(hi))}`;
+          /* true or false? then mark the interval above the number line */
+          const judge=(truth,ask)=>set(j,trueFalse(col,truth,ask,chip=>{
+            links[j]=chip; slot.classList.add("ready");
+            set(j,trueFalse(slot,truth,`Your test was ${truth?"true":"false"}.`,()=>{
+              slot.classList.remove("ready"); nl.shade(j,truth); fin[j]=true; drawLinks();
+              if(graph){ busy=-1; if(truth) graph.band(ks[j-1]??-GRAPH.x,ks[j]??GRAPH.x); const left=names.filter((_,q)=>!fin[q]).length;
+                tip.textContent=left?"Now click the graph inside another interval.":"Every interval is tested."; if(!left) graph.pick(null); }
+              const todo=names.findIndex((_,q)=>!fin[q]); show(todo); if(todo<0) (p.multi?writeAbs:writeSolution)(); else cur[todo].focus();
+            },`Is the ${where} interval true or false?`));
+            s3.querySelector("p").innerHTML=`Mark ${n>1?"each":"the"} interval with its test result. A true interval gets shaded, because every number in it is a solution.`;
+          },"Is this statement true or false?"));
+          /* between two numbers: substitute into the original, then judge lo < value < hi */
+          function testBetween(t){
+            const v=absAt(p,t), rel=esc(p.rel), row=mid=>[`${p.lo} ${rel} ${mid}`,`${rel} ${p.hi}`];
+            col.append(el(`<div class="fade"><span class="where">${where[0].toUpperCase()+where.slice(1)} interval</span>${M(`${X} = ${num(t)}`)}</div>`));
+            set(j,blank(col,{cls:"pick",line:row(`|${subst(p.I,"@")}|`),labels:[`Substitute your ${where} test value for x`],
+              test:q=>near(q,t),hint:()=>`Substitute your test value, ${M(num(t))}, for ${M(X)}.`,answer:()=>t,
+              ok:()=>set(j,blank(col,{cls:"pick",line:row("@"),labels:["Value of the absolute value"],test:q=>near(q,v),
+                hint:()=>`Inside the bars first: ${M(`${subst(p.I,num(t))} = ${num(valAt(p.I,t))}`)}. Then take the absolute value.`,answer:()=>v,
+                ok:()=>judge(isTrue(p,t),`Both parts must be true. Is ${M(`${p.lo} ${rel} ${num(v)}`)}? Is ${M(`${num(v)} ${rel} ${p.hi}`)}?`)}))}));
+          }
+          /* quadratics: the sign of each factor, then the sign of the product */
+          function testSigns(t){
+            const v=Q.map(q=>t+q), sg=v.map(Math.sign), prod=sg[0]*sg[1], rel=esc(p.rel), nm=x=>x>0?"positive":"negative";
+            col.append(el(`<div class="fade"><span class="where">${where[0].toUpperCase()+where.slice(1)} interval</span><span class="m line"><span>(${factorHTML(Q[0],t)})(${factorHTML(Q[1],t)})</span> <span>${rel} 0</span></span></div>`));
+            set(j,signRow(col,{line:["(@)(@)",`${rel} 0`],want:sg,label:i=>`Is the ${i?"second":"first"} factor positive or negative?`,
+              hint:i=>`${M(`${factorHTML(Q[i],t)} = ${num(v[i])}`)}. Is that positive or negative?`,
+              ok:()=>set(j,signRow(col,{line:["@",`${rel} 0`],want:[prod],label:()=>"Is the product positive or negative?",
+                hint:()=>`What is a ${nm(sg[0])} times a ${nm(sg[1])}? ${sg[0]===sg[1]?"Same signs make a positive.":"Different signs make a negative."}`,
+                ok:()=>judge(isTrue(p,t),`The product is ${nm(prod)}. Is a ${nm(prod)} number ${WORD[p.rel]} 0?`)}))}));
+          }
+          test[j]=t=>{
+            const A=leftAt(p,t), B=rightAt(p,t), rel=A>B?">":"<";
+            col.append(el(`<div class="fade"><span class="where">${where[0].toUpperCase()+where.slice(1)} interval</span>${M(`${X} = ${num(t)}`)}</div>`));
+            const w=el(`<div class="higher fade" role="group" aria-label="Which is true at the dashed line?"></div>`), fb=el(`<div class="fb" role="status"></div>`); col.append(w,fb);
+            [">","<"].forEach(q=>{ const b=el(`<button type="button" aria-label="f of x is ${WORD[q]} g of x">${M(`${FX} ${esc(q)} ${GX}`)}</button>`);
+              b.onclick=()=>{
+                if(q!==rel){ fb.innerHTML=`<span class="bad">Not yet.</span> On the dashed line, the higher point has the greater value.`; return; }
+                w.replaceWith(el(`<div>${M(`${FX} <span class="mine">${esc(q)}</span> ${GX}`)}</div>`)); fb.remove(); tip.innerHTML="Now decide whether the original inequality is true there.";
+                col.append(el(`<div class="fade" style="margin-top:4px">Is ${ineq(p)}?</div>`));
+                judge(isTrue(p,t),`At this line, ${M(`${FX} ${esc(q)} ${GX}`)}. Does that make ${ineq(p)} true?`);
+              }; w.append(b); });
+            set(j,{focus:()=>focusOn(w.firstChild)});
+          };
+          if(graph){ cur[j]={focus:()=>graph.svg.focus({preventScroll:true})}; return; }
+          cur[j]=blank(under.children[j],{cls:"pick",line:[p.quad?`${X} = @`:"@"],labels:[`Test value from the ${where} interval`],
+            test:v=>!(v<=lo)&&!(v>=hi)&&near(v*100,Math.round(v*100))&&Math.abs(v)<=1000,
+            hint:v=>ks.some(k=>near(v,k))?`${M(num(v))} is a boundary. Pick a number ${want}.`
+              :v<lo||v>hi?`${M(num(v))} is in another interval. Pick a number ${want}.`:"Pick a simpler number.",
+            answer:()=>inside(p,j),
+            ok:([t])=>{
+              if(p.quad) return testSigns(t);
+              if(p.comp) return testBetween(t);
+              const A=leftAt(W,t), B=rightAt(W,t), truth=isTrue(W,t), rel=esc(p.rel), S=[W.L,W.R], nm=["left side","right side"];
+              col.append(el(`<div class="fade"><span class="where">${where[0].toUpperCase()+where.slice(1)} interval</span>${M(`${X} = ${num(t)}`)}</div>`));
+              set(j,blank(col,{cls:"pick",line:[leftSub(W,"@"),`${rel} ${rightSub(W,"@")}`],labels:nm.map(n=>`Substitute your ${where} test value for x, ${n}`),
+                test:v=>near(v,t),hint:()=>`Substitute your test value, ${M(num(t))}, for ${M(X)}.`,answer:()=>t,
+                ok:()=>set(j,blank(col,{cls:"pick",line:["@",`${rel} ${two?"@":num(B)}`],labels:nm.map(n=>`Value of the ${n}`),
+                  test:(v,i)=>near(v,i?B:A),hint:(v,i)=>p.abs?`Inside the bars first: ${M(`${subst(p.I,num(t))} = ${num(valAt(p.I,t))}`)}. Then take the absolute value${p.A===1?"":`, multiply by ${p.A}, and ${p.D<0?"subtract":"add"} ${Math.abs(p.D)}`}.`:`${two?`On the ${nm[i]}, multiply`:"Multiply"} first: ${M(`${num(S[i].m)}(${num(t)}) = ${num(S[i].m*t)}`)}.`,answer:i=>i?B:A,
+                  ok:()=>judge(truth,`Is ${M(num(A))} ${WORD[p.rel]} ${M(num(B))}?`)}))}));
+            }});
+        });
+        show(0); cur[0].focus(); s3.scrollIntoView({block:"nearest"});
+      }
+    }
+
+    /* ----- Step 4: write the inequality ----- */
+    function finish(s4){
+      r.misses=0; saveP();
+      const box=el(`<div class="result good fade" role="status"><div class="top">Correct</div>
+        <p>${solution(p)} ${r.earned?"":"This one had help, so it doesn’t count toward your badge. Now try one on your own."}</p></div>`);
+      const nx=el(`<button type="button" class="btn">Try another problem</button>`); nx.onclick=()=>{ nextProblem(); app.querySelector(".bhead").scrollIntoView({block:"nearest"}); };
+      box.append(nx); s4.append(box); nx.focus(); box.scrollIntoView({block:"nearest"});
+    }
+    function writeAbs(){
+      const s4=step("Step 4: Write the solution","Write the answer that matches your number line."), ans=absAnswer(()=>f4.innerHTML="",p.comp);
+      const b=el(`<button type="button" class="btn">Check answer</button>`), f4=el(`<div class="fb" role="status"></div>`);
+      s4.append(ans.el,b,f4); ans.focus(); s4.scrollIntoView({block:"nearest"});
+      const FORM={ two:"There are two separate shaded pieces, and each one is between two boundaries. Which form shows that?", between:"The shading is between the two boundaries. Which form shows that?", outside:"There are two separate shaded pieces. Which form joins two pieces?",
+        point:`Neither interval is shaded, but the circle at ${list} is closed. How many numbers are solutions?`, none:"Look at your number line. Is any number on it a solution?", all:"Look at your number line. Is any number on it not a solution?" };
+      const check=()=>{
+        const miss=ans.missing(); if(miss){ f4.innerHTML=miss; return; }
+        const m=ans.marks(p), i=m.findIndex(q=>!q[1]);
+        if(i>=0){ f4.innerHTML=`<span class="bad">Not yet.</span> ${[FORM[kindOf(p)],`Use the boundary value${ks.length>1?"s":""} from your number line.`,
+          `Match each symbol to your number line: which way is the shading from each boundary, and ${ks.length>1?"are the circles":"is the circle"} open or closed?`][i]}`; return; }
+        b.remove(); f4.innerHTML=""; ans.lock(); finish(s4);
+      };
+      b.onclick=check; ans.el.onkeydown=e=>{ if(e.key==="Enter"&&e.target.tagName==="INPUT"){ e.preventDefault(); check(); } };
+    }
+    function writeSolution(){
+      const s4=step("Step 4: Write the solution","Write the inequality that matches your number line.");
+      const ans=linearAnswer(()=>f4.innerHTML=""), R=solRel(p);
+      ans.el.style.marginBottom="10px";
+      const b=el(`<button type="button" class="btn">Check answer</button>`), f4=el(`<div class="fb" role="status"></div>`);
+      s4.append(ans.el,b,f4); ans.focus(); s4.scrollIntoView({block:"nearest"});
+      const check=()=>{
+        const n=readNum(ans.val.value), s=ans.sym(), bad=t=>f4.innerHTML=`<span class="bad">Not yet.</span> ${t}`;
+        if(!s||n===null){ f4.innerHTML="Choose a symbol and type a number."; return; }
+        if(fracIssue(ans.val.value)){ f4.innerHTML=fracIssue(ans.val.value); return; }
+        if(!near(n,p.k)) return bad("Use the boundary value from your number line.");
+        if("<≤".includes(s)!=="<≤".includes(R)) return bad(`The shaded numbers are to the ${solSide(p)?"right":"left"} of ${K}. Are they less than or greater than ${K}?`);
+        if(s!==R) return bad(`Your circle is ${strict(R)?"open":"closed"}. Is ${K} included?`);
+        b.remove(); f4.innerHTML=""; ans.lock(); finish(s4);
+      };
+      b.onclick=check; ans.el.onkeydown=e=>{ if(e.key==="Enter"&&e.target.tagName==="INPUT"){ e.preventDefault(); check(); } };
+    }
+  }
+
+  drawHead(); nextProblem();
+}
+
+/* =================================================================
+   TEACHER TAB
+   ================================================================= */
+async function sha256(t){
+  const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));
+  return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+function showTeacher(){
+  selectTab("T");
+  app.innerHTML=`<section class="teacher"><h2>Teacher</h2>
+    ${teacher?`<p>Teacher mode is on. Every badge is unlocked on this device only.</p>
+      <div class="row"><button type="button" class="btn" id="off">Turn off teacher mode</button>
+      <button type="button" class="btn alt" id="reset">Reset progress on this device</button></div>`
+    :`<p>Enter the passphrase to unlock every badge on this device.</p>
+      <div class="row"><input type="password" id="pw" aria-label="Passphrase"><button type="button" class="btn" id="go">Unlock</button></div>`}
+    <div class="fb" id="msg" role="status"></div>
+    <p class="note">Progress is saved in this browser. Students on a different device or browser start fresh.</p></section>`;
+  const msg=document.getElementById("msg");
+  if(teacher){
+    document.getElementById("off").onclick=()=>{ teacher=false; save("teacher",false); showTeacher(); };
+    document.getElementById("reset").onclick=()=>{ progress={badges:{}}; saveP(); msg.innerHTML=`<span class="good">Progress reset.</span>`; };
+  } else {
+    const pw=document.getElementById("pw");
+    const go=async()=>{
+      try{
+        if(await sha256(pw.value.trim().toLowerCase())===TEACHER_HASH){ teacher=true; save("teacher",true); showTeacher(); }
+        else msg.innerHTML=`<span class="bad">That passphrase doesn’t match.</span>`;
+      }catch(e){ msg.innerHTML=`<span class="bad">Unlocking needs the https version of this page.</span>`; }
+    };
+    document.getElementById("go").onclick=go; pw.onkeydown=e=>{ if(e.key==="Enter") go(); };
+  }
+}
+/* show a true minus sign when students type a hyphen */
+document.addEventListener("input",e=>{
+  const i=e.target; if(!i.matches||!i.matches("input.box")||!i.value.includes("-")) return;
+  const c=i.selectionStart; i.value=i.value.replace(/-/g,"−"); i.setSelectionRange(c,c);
+},true);
+showBadges();
+</script>
+</body>
+</html>
